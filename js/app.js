@@ -1,0 +1,444 @@
+"use strict";
+/* সহজ কুরআন শিক্ষা — reader + admin.
+   Arabic recordings live in Supabase (bucket quran-audio, table quran_audio).
+   Bangla narration mp3s are local files under audio/. */
+const SUPABASE_URL = "https://kmdklukqnzshjgdqkdrb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9HYfpud0LoKdY7MmfdT9Gg__fsMGLMB";
+const BN = "০১২৩৪৫৬৭৮৯";
+const bnNum = n => String(n).split("").map(d => BN[+d] ?? d).join("");
+const $ = (s, r=document) => r.querySelector(s);
+const app = $("#app");
+
+/* ---------- audio key resolution ---------- */
+const WAQF = /[ۖ-ۜ۝]/g, DIACR = /[ً-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭ]/g;
+const norm = s => s.replace(/ـ/g,"").replace(/ٱ/g,"ا").replace(WAQF,"")
+                   .replace(/\s+/g," ").trim().replace(/^[।.,;:!?()[\]{}«»"']+|[।.,;:!?()[\]{}«»"']+$/g,"");
+const loose = s => norm(s.replace(DIACR,""));
+const normIdx = {}, looseIdx = {};
+for (const [k,v] of Object.entries(window.AUDIO_MAP)) {
+  if (!(norm(k) in normIdx)) normIdx[norm(k)] = v;
+  if (!(loose(k) in looseIdx)) looseIdx[loose(k)] = v;
+}
+function resolveKey(text){
+  const t = (text||"").trim();
+  return window.AUDIO_MAP[t] || normIdx[norm(t)] || looseIdx[loose(t)] || null;
+}
+
+/* ---------- recorded-audio mapping (reader) ---------- */
+let recorded = {};   // audio_key -> file_path
+let recordedLoaded = false;
+async function loadRecorded(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?select=audio_key,file_path`,
+      {headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`}});
+    if (r.ok){ recorded = {}; for (const row of await r.json()) recorded[row.audio_key]=row.file_path; }
+  }catch(e){ /* offline: buttons stay "শীঘ্রই আসছে" */ }
+  recordedLoaded = true;
+}
+const publicUrl = path => `${SUPABASE_URL}/storage/v1/object/public/quran-audio/${path}`;
+
+/* ---------- single audio player ---------- */
+const player = new Audio();
+let playingBtn = null;
+function stopAudio(){
+  player.pause(); player.removeAttribute("src");
+  if (playingBtn){ playingBtn.classList.remove("playing"); playingBtn.textContent = playingBtn.dataset.label; playingBtn = null; }
+}
+function playUrl(url, btn){
+  if (playingBtn === btn){ stopAudio(); return; }
+  stopAudio();
+  player.src = url;
+  playingBtn = btn; btn.classList.add("playing"); btn.textContent = "⏸ থামান";
+  player.play().catch(()=>{ stopAudio(); });
+  player.onended = stopAudio;
+}
+
+/* Every Arabic item gets a visible gold listen button (user rule).
+   Recorded -> plays her voice. Not yet recorded -> subtle button, tap says শীঘ্রই আসছে. */
+function toast(text){
+  let t = $("#toast");
+  if (!t){ t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function decorateArabic(root){
+  root.querySelectorAll(".ar").forEach(span => {
+    const key = resolveKey(span.dataset.ar);
+    const inLine = span.closest(".ar-line");
+    const b = document.createElement("button");
+    b.className = "listen-btn" + (inLine ? "" : " small");
+    b.dataset.label = "▶ শুনুন"; b.textContent = b.dataset.label;
+    if (key && recorded[key]){
+      b.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), b);
+      span.style.cursor = "pointer";
+      span.onclick = () => b.click();
+    } else {
+      b.classList.add("pending");
+      b.title = "শীঘ্রই আসছে";
+      b.onclick = () => toast("শীঘ্রই আসছে — এই উচ্চারণটি এখনো রেকর্ড করা হয়নি।");
+    }
+    span.after(b);
+  });
+}
+
+/* ---------- cover ---------- */
+const cover = $("#cover");
+function openSite(){
+  $("#topbar").hidden = false; app.hidden = false; $("#site-footer").hidden = false;
+  route();
+}
+$("#open-book").onclick = () => {
+  cover.classList.add("opening");
+  setTimeout(() => { cover.classList.add("gone"); openSite(); window.scrollTo(0,0);
+    setTimeout(()=>cover.remove(), 800); }, 950);
+};
+
+/* ---------- font size ---------- */
+let fs = +(localStorage.getItem("sqk-fs") || 18);
+const applyFs = () => { document.documentElement.style.setProperty("--fs", fs + "px"); localStorage.setItem("sqk-fs", fs); };
+applyFs();
+$("#font-inc").onclick = () => { fs = Math.min(24, fs + 1); applyFs(); };
+$("#font-dec").onclick = () => { fs = Math.max(15, fs - 1); applyFs(); };
+
+/* ---------- read marks ---------- */
+const readSet = () => new Set(JSON.parse(localStorage.getItem("sqk-read") || "[]"));
+function toggleRead(n){
+  const s = readSet(); s.has(n) ? s.delete(n) : s.add(n);
+  localStorage.setItem("sqk-read", JSON.stringify([...s])); return s.has(n);
+}
+
+/* ---------- views ---------- */
+const COLORS = ["#0e6b4f","#b07d10","#7d3c98","#1a5276","#922b21","#117a65","#935116",
+                "#4d5656","#6c3483","#154360","#7e5109","#145a32","#873600","#512e5f"];
+
+function homeView(){
+  const read = readSet();
+  app.innerHTML = `
+    <section class="intro">
+      <h2>এই বইয়ে যা যা শিখতে পারবেন</h2>
+      <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ছোট সূরা, প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
+      <p>আরবি লেখার পাশে শোনার বাটন থাকলে চাপ দিলেই শুদ্ধ উচ্চারণ শুনতে পাবেন। প্রতিটি অধ্যায়ের শেষে ছোট্ট খেলা আর কুইজ আছে — খেলতে খেলতে শেখা যাবে, নিজেকে যাচাইও করা যাবে।</p>
+      <div class="listen-row"><button class="listen-btn" id="intro-listen">▶ পরিচিতি শুনুন</button></div>
+    </section>
+    <input class="search-box" id="search" type="search" placeholder="বইতে খুঁজুন — যেমন: তাশদীদ, অজু, ঘুমের দোয়া">
+    <div class="search-results" id="search-results"></div>
+    <div class="cards">
+      ${window.CHAPTERS.map(c => `
+        <a class="card" href="#/chapter/${c.num}">
+          <span class="num" style="background:${COLORS[(c.num-1)%COLORS.length]}">${c.numBn}</span>
+          <span>${c.title}</span>
+          ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
+        </a>`).join("")}
+    </div>`;
+  const ib = $("#intro-listen"); ib.dataset.label = "▶ পরিচিতি শুনুন";
+  ib.onclick = () => playUrl("audio/intro.mp3", ib);
+  const input = $("#search"), out = $("#search-results");
+  input.oninput = () => {
+    const q = input.value.trim();
+    if (q.length < 2){ out.innerHTML = ""; return; }
+    const hits = [];
+    for (const c of window.CHAPTERS){
+      const idx = c.text.indexOf(q);
+      if (idx >= 0) hits.push({c, snip: c.text.slice(Math.max(0,idx-40), idx+80).replace(/\n/g," ")});
+    }
+    out.innerHTML = hits.length
+      ? hits.map(h => `<a href="#/chapter/${h.c.num}"><span class="sr-ch">অধ্যায় ${h.c.numBn}: ${h.c.title}</span><br>…${h.snip}…</a>`).join("")
+      : `<a>কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।</a>`;
+  };
+}
+
+function chapterView(n){
+  const c = window.CHAPTERS.find(x => x.num === n);
+  if (!c){ location.hash = "#/"; return; }
+  const read = readSet().has(n);
+  app.innerHTML = `
+    <div class="chapter-head"><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
+    ${n <= 6 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
+    <article class="reading">${c.html}</article>
+    <div id="quiz"></div>
+    <div class="ch-nav">
+      ${n > 1 ? `<a href="#/chapter/${n-1}">← আগের পাঠ</a>` : "<span></span>"}
+      <button class="mark-btn ${read ? "done" : ""}" id="mark">${read ? "✓ পড়া হয়েছে" : "পড়া হয়েছে বলে চিহ্ন দিন"}</button>
+      ${n < 14 ? `<a href="#/chapter/${n+1}">পরের পাঠ →</a>` : "<span></span>"}
+    </div>`;
+  const lb = $("#ch-listen");
+  if (lb){ lb.dataset.label = "▶ এই পাঠের পরিচিতি শুনুন";
+           lb.onclick = () => playUrl(`audio/chapter-${String(n).padStart(2,"0")}.mp3`, lb); }
+  $("#mark").onclick = e => {
+    const now = toggleRead(n);
+    e.target.classList.toggle("done", now);
+    e.target.textContent = now ? "✓ পড়া হয়েছে" : "পড়া হয়েছে বলে চিহ্ন দিন";
+  };
+  decorateArabic(app);
+  renderQuiz(n);
+  window.scrollTo(0,0);
+}
+
+function renderQuiz(n){
+  const qs = window.QUIZZES[n]; if (!qs) return;
+  const box = $("#quiz");
+  let i = 0, score = 0;
+  function show(){
+    if (i >= qs.length){
+      const msg = score === qs.length ? "মাশাআল্লাহ! সবগুলোই ঠিক হয়েছে।"
+                : score >= 3 ? "ভালো হয়েছে! আরেকটু অনুশীলন করলেই পুরোপুরি পাকা হয়ে যাবে।"
+                : "কোনো সমস্যা নেই — পাঠটা আরেকবার পড়ে আবার খেলুন।";
+      box.innerHTML = `<section class="quiz"><div class="result">
+        <h2>খেলা শেষ</h2><div class="score">${bnNum(score)}/${bnNum(qs.length)}</div>
+        <p>${msg}</p>
+        ${n < 14 ? `<a class="next-lesson" href="#/chapter/${n+1}">পরের পাঠে যান →</a><br>` : ""}
+        <button class="ghost-btn" id="again">আবার খেলুন</button>
+        <a class="ghost-btn" href="#/" style="text-decoration:none">সব পাঠে ফিরে যান</a>
+      </div></section>`;
+      $("#again").onclick = () => { i = 0; score = 0; show(); };
+      return;
+    }
+    const q = qs[i];
+    box.innerHTML = `<section class="quiz">
+      <h2>এই অধ্যায়ের খেলা</h2>
+      <div class="progress">প্রশ্ন ${bnNum(i+1)} / ${bnNum(qs.length)}</div>
+      <p class="q">${q.q}</p>
+      <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join("")}</div>
+    </section>`;
+    box.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      const j = +b.dataset.j;
+      box.querySelectorAll(".opt").forEach(x => x.disabled = true);
+      b.classList.add(j === q.a ? "right" : "wrong");
+      if (j !== q.a) box.querySelector(`[data-j="${q.a}"]`).classList.add("right");
+      if (j === q.a) score++;
+      setTimeout(() => { i++; show(); }, 1100);
+    });
+  }
+  show();
+}
+
+/* ---------- admin ---------- */
+const token = () => sessionStorage.getItem("sqk-token");
+function adminView(){
+  if (!token()) return loginView();
+  panelView();
+}
+function loginView(){
+  app.innerHTML = `<div class="admin-wrap"><div class="admin-card">
+    <h1>অ্যাডমিন প্যানেল</h1>
+    <p style="text-align:center">আরবি, সূরা ও দোয়ার জন্য নিজের কণ্ঠ রেকর্ড করে বসানোর জায়গা। শুধু আপনার জন্য।</p>
+    <div class="msg" id="login-msg"></div>
+    <input class="field" id="email" type="email" placeholder="ইমেইল" autocomplete="username">
+    <input class="field" id="pass" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+    <button class="primary-btn" id="login-btn">ঢুকুন</button>
+  </div></div>`;
+  $("#login-btn").onclick = async () => {
+    const msg = $("#login-msg"); msg.className = "msg";
+    try{
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method:"POST",
+        headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json"},
+        body: JSON.stringify({email: $("#email").value.trim(), password: $("#pass").value})});
+      const d = await r.json();
+      if (!r.ok || !d.access_token) throw new Error(d.error_description || d.msg || "লগইন হয়নি");
+      sessionStorage.setItem("sqk-token", d.access_token);
+      panelView();
+    }catch(e){
+      msg.className = "msg err";
+      msg.textContent = "ঢোকা যায়নি — ইমেইল আর পাসওয়ার্ডটা ঠিক আছে কিনা দেখুন।";
+    }
+  };
+  window.scrollTo(0,0);
+}
+
+let adminState = {filter:"all", query:"", limit:80};
+async function panelView(){
+  app.innerHTML = `<div class="admin-wrap">
+    <div class="admin-card"><h2>ভয়েস রেকর্ডিং প্যানেল</h2>
+      <div class="progress-line" id="progress">লোড হচ্ছে…</div>
+      <div class="msg" id="panel-msg"></div>
+    </div>
+    <div class="admin-tools">
+      <input class="field" id="admin-search" type="search" placeholder="আরবি বা বাংলা লিখে খুঁজুন">
+      <div class="filter-row">
+        <button class="chip on" data-f="all">সব</button>
+        <button class="chip" data-f="missing">রেকর্ড বাকি</button>
+        <button class="chip" data-f="done">রেকর্ড হয়েছে</button>
+      </div>
+    </div>
+    <div id="items"></div>
+    <div style="text-align:center"><button class="ghost-btn" id="more" hidden>আরো দেখুন</button></div>
+    <div class="logout-row"><button class="ghost-btn" id="logout">বের হয়ে যান (লগআউট)</button></div>
+  </div>`;
+  await loadRecorded();
+  const items = window.ADMIN_ITEMS;
+  const doneCount = () => items.filter(i => recorded[i.key]).length;
+  const updProgress = () => $("#progress").textContent =
+    `মোট ${bnNum(items.length)}টির মধ্যে ${bnNum(doneCount())}টি রেকর্ড হয়েছে, বাকি ${bnNum(items.length - doneCount())}টি`;
+  updProgress();
+
+  const chapterTitle = n => n === 0 ? "আরও অনুশীলন"
+    : `অধ্যায় ${bnNum(n)}: ${(window.CHAPTERS.find(c=>c.num===n)||{}).title || ""}`;
+  // গুরুত্বপূর্ণ first: chapters 11,12,13; then all chapters in order
+  const groups = [
+    {title:"গুরুত্বপূর্ণ — সূরা, দোয়া ও নামাজ (আগে এগুলো রেকর্ড করুন)", cls:"important",
+     items: items.filter(i => [11,12,13].includes(i.chapter))},
+    ...[1,2,3,4,5,6,7,8,9,10,11,12,13,14,0].map(n =>
+      ({title: chapterTitle(n), cls:"", items: items.filter(i => i.chapter === n)}))
+  ].filter(g => g.items.length);
+
+  function visible(item){
+    if (adminState.filter === "missing" && recorded[item.key]) return false;
+    if (adminState.filter === "done" && !recorded[item.key]) return false;
+    const q = adminState.query.trim();
+    if (q && !item.ar.includes(q) && !item.context.includes(q)) return false;
+    return true;
+  }
+  function render(){
+    let shown = 0, total = 0, html = "";
+    for (const g of groups){
+      const vis = g.items.filter(visible);
+      total += vis.length;
+      if (!vis.length || shown >= adminState.limit) continue;
+      html += `<div class="group-title ${g.cls}">${g.title}</div>`;
+      for (const item of vis){
+        if (shown >= adminState.limit) break;
+        html += itemHtml(item); shown++;
+      }
+    }
+    $("#items").innerHTML = html || `<p style="text-align:center">কিছু পাওয়া যায়নি।</p>`;
+    $("#more").hidden = shown >= total;
+    bindItems(updProgress, render);
+  }
+  $("#more").onclick = () => { adminState.limit += 80; render(); };
+  $("#admin-search").oninput = e => { adminState.query = e.target.value; adminState.limit = 80; render(); };
+  document.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
+    document.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
+    ch.classList.add("on"); adminState.filter = ch.dataset.f; adminState.limit = 80; render();
+  });
+  $("#logout").onclick = () => { sessionStorage.removeItem("sqk-token"); stopAudio(); loginView(); };
+  render();
+  window.scrollTo(0,0);
+}
+
+function itemHtml(item){
+  const has = !!recorded[item.key];
+  return `<div class="item" data-key="${item.key}">
+    <div class="item-ar" dir="rtl">${item.ar}</div>
+    <div class="item-ctx">${item.context}</div>
+    <div class="item-status ${has ? "has" : "none"}">${has ? "✓ রেকর্ড করা আছে" : "রেকর্ড বাকি"}</div>
+    <div class="timer"></div>
+    <div class="item-btns">
+      <button class="rec">${has ? "🎙 আবার রেকর্ড করুন" : "🎙 রেকর্ড করুন"}</button>
+      ${has ? `<button class="play">▶ শুনুন</button>` : ""}
+      <label>অডিও আপলোড<input type="file" accept="audio/*" hidden></label>
+      ${has ? `<button class="del">মুছে ফেলুন</button>` : ""}
+    </div>
+  </div>`;
+}
+
+function panelMsg(text, ok){
+  const m = $("#panel-msg"); if (!m) return;
+  m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text;
+  m.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+async function saveAudio(key, blob, ext){
+  const path = `${key}.${ext}`;
+  const up = await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`, {
+    method:"POST",
+    headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`,
+             "Content-Type": blob.type || "audio/webm", "x-upsert":"true"},
+    body: blob});
+  if (!up.ok) throw new Error("upload " + up.status);
+  const row = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio`, {
+    method:"POST",
+    headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`,
+             "Content-Type":"application/json", Prefer:"resolution=merge-duplicates"},
+    body: JSON.stringify({audio_key:key, file_path:path})});
+  if (!row.ok) throw new Error("row " + row.status);
+  recorded[key] = path;
+}
+async function deleteAudio(key){
+  const path = recorded[key];
+  await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`,
+    {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?audio_key=eq.${encodeURIComponent(key)}`,
+    {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
+  if (!r.ok) throw new Error("delete " + r.status);
+  delete recorded[key];
+}
+
+function bindItems(updProgress, render){
+  document.querySelectorAll(".item").forEach(el => {
+    const key = el.dataset.key;
+    const recBtn = el.querySelector(".rec"), timer = el.querySelector(".timer");
+    let recorder = null, chunks = [], tick = null, secs = 0;
+
+    recBtn.onclick = async () => {
+      if (recorder && recorder.state === "recording"){ recorder.stop(); return; }
+      try{
+        const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        chunks = []; secs = 0;
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = async () => {
+          clearInterval(tick); stream.getTracks().forEach(t => t.stop());
+          recBtn.classList.remove("recording");
+          const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
+          const ext = (recorder.mimeType || "").includes("mp4") ? "m4a"
+                    : (recorder.mimeType || "").includes("ogg") ? "ogg" : "webm";
+          // preview + save choice
+          timer.innerHTML = "";
+          const url = URL.createObjectURL(blob);
+          const row = el.querySelector(".item-btns");
+          row.innerHTML = `<button class="play-new">▶ শুনুন</button>
+                           <button class="save">সংরক্ষণ করুন</button>
+                           <button class="discard">বাদ দিন</button>`;
+          row.querySelector(".play-new").onclick = e => { e.target.dataset.label = "▶ শুনুন"; playUrl(url, e.target); };
+          row.querySelector(".discard").onclick = render;
+          row.querySelector(".save").onclick = async () => {
+            try{ await saveAudio(key, blob, ext); panelMsg("আলহামদুলিল্লাহ, রেকর্ডিং সংরক্ষণ হয়েছে। পাঠকরা এখন এটা শুনতে পাবেন।", true); }
+            catch(e){ panelMsg("সংরক্ষণ হয়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।", false); }
+            updProgress(); render();
+          };
+        };
+        recorder.start();
+        recBtn.classList.add("recording"); recBtn.textContent = "⏹ থামান";
+        timer.textContent = "রেকর্ড হচ্ছে… ০:০০";
+        tick = setInterval(() => { secs++;
+          timer.textContent = `রেকর্ড হচ্ছে… ${bnNum(Math.floor(secs/60))}:${bnNum(String(secs%60).padStart(2,"0"))}`; }, 1000);
+      }catch(e){
+        panelMsg("মাইক্রোফোন চালু করা যায়নি। ব্রাউজারে মাইক্রোফোনের অনুমতি দিন।", false);
+      }
+    };
+
+    const playBtn = el.querySelector(".play");
+    if (playBtn){ playBtn.dataset.label = "▶ শুনুন";
+      playBtn.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), playBtn); }
+
+    const file = el.querySelector('input[type="file"]');
+    file.onchange = async () => {
+      const f = file.files[0]; if (!f) return;
+      const ext = (f.name.split(".").pop() || "mp3").toLowerCase();
+      try{ await saveAudio(key, f, ext); panelMsg("আলহামদুলিল্লাহ, অডিও আপলোড হয়েছে।", true); }
+      catch(e){ panelMsg("আপলোড হয়নি। আবার চেষ্টা করুন।", false); }
+      updProgress(); render();
+    };
+
+    const delBtn = el.querySelector(".del");
+    if (delBtn) delBtn.onclick = async () => {
+      if (!confirm("এই রেকর্ডিংটা মুছে ফেলবেন?")) return;
+      try{ await deleteAudio(key); panelMsg("রেকর্ডিং মুছে ফেলা হয়েছে।", true); }
+      catch(e){ panelMsg("মোছা যায়নি। আবার চেষ্টা করুন।", false); }
+      updProgress(); render();
+    };
+  });
+}
+
+/* ---------- router ---------- */
+async function route(){
+  stopAudio();
+  if (!recordedLoaded) await loadRecorded();
+  const h = location.hash || "#/";
+  const m = h.match(/^#\/chapter\/(\d+)$/);
+  if (m) chapterView(+m[1]);
+  else if (h === "#/admin") adminView();
+  else homeView();
+}
+window.addEventListener("hashchange", () => { if (!app.hidden) route(); });
