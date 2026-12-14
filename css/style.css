@@ -887,3 +887,11 @@ body{
     transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* logo */
+.cover-logo{width:110px;height:110px;display:block;margin:0 auto 10px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.brand-logo{width:40px;height:40px;display:block}
+#topbar .brand{display:flex;align-items:center}
+.hero-logo{width:84px;height:84px;display:block;margin:0 auto 8px;position:relative;z-index:1}
+.footer-logo{width:54px;height:54px;display:block;margin:0 auto 10px}
+@media (max-width:560px){.cover-logo{width:92px;height:92px}.brand-logo{width:36px;height:36px}.hero-logo{width:72px;height:72px}}
