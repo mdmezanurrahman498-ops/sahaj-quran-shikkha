@@ -48,7 +48,8 @@ function playUrl(url, btn){
   if (playingBtn === btn){ stopAudio(); return; }
   stopAudio();
   player.src = url;
-  playingBtn = btn; btn.classList.add("playing"); btn.textContent = "⏸ থামান";
+  playingBtn = btn; btn.classList.add("playing");
+  btn.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> থামান';
   player.play().catch(()=>{ stopAudio(); });
   player.onended = stopAudio;
 }
@@ -83,6 +84,30 @@ function decorateArabic(root){
 
 /* ---------- cover ---------- */
 const cover = $("#cover");
+/* floating golden light particles on the cover */
+(function(){
+  const box = $("#particles"); if (!box) return;
+  for (let i = 0; i < 26; i++){
+    const p = document.createElement("i");
+    const s = 3 + Math.random() * 7;
+    p.style.width = p.style.height = s + "px";
+    p.style.left = (Math.random() * 100) + "%";
+    p.style.animationDuration = (7 + Math.random() * 9) + "s";
+    p.style.animationDelay = (-Math.random() * 12) + "s";
+    box.appendChild(p);
+  }
+})();
+/* gentle button ripple */
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".gold-btn,.listen-btn,.next-lesson,.primary-btn");
+  if (!b) return;
+  const r = b.getBoundingClientRect(), rip = document.createElement("span");
+  rip.className = "ripple";
+  rip.style.width = rip.style.height = Math.max(r.width, r.height) + "px";
+  rip.style.left = (e.clientX - r.left) + "px";
+  rip.style.top = (e.clientY - r.top) + "px";
+  b.appendChild(rip); setTimeout(() => rip.remove(), 600);
+});
 function openSite(){
   $("#topbar").hidden = false; app.hidden = false; $("#site-footer").hidden = false;
   route();
@@ -90,7 +115,7 @@ function openSite(){
 $("#open-book").onclick = () => {
   cover.classList.add("opening");
   setTimeout(() => { cover.classList.add("gone"); openSite(); window.scrollTo(0,0);
-    setTimeout(()=>cover.remove(), 800); }, 950);
+    setTimeout(()=>cover.remove(), 850); }, 1280);
 };
 
 /* ---------- font size ---------- */
@@ -123,13 +148,32 @@ function homeView(){
     <input class="search-box" id="search" type="search" placeholder="বইতে খুঁজুন — যেমন: তাশদীদ, অজু, ঘুমের দোয়া">
     <div class="search-results" id="search-results"></div>
     <div class="cards">
-      ${window.CHAPTERS.map(c => `
-        <a class="card" href="#/chapter/${c.num}">
-          <span class="num" style="background:${COLORS[(c.num-1)%COLORS.length]}">${c.numBn}</span>
-          <span>${c.title}</span>
+      ${window.CHAPTERS.map((c,idx) => `
+        <a class="card" href="#/chapter/${c.num}" style="animation-delay:${(idx*0.055).toFixed(2)}s">
+          <span class="num" style="background:linear-gradient(150deg,${COLORS[(c.num-1)%COLORS.length]},#063626);animation-delay:${(idx*0.22).toFixed(2)}s">${c.numBn}</span>
+          <span class="card-title">${c.title}</span>
           ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
         </a>`).join("")}
     </div>`;
+  /* 3D tilt + light follow on chapter cards (mouse + touch) */
+  app.querySelectorAll(".card").forEach(card => {
+    const tilt = e => {
+      const r = card.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      card.style.setProperty("--mx", x + "%");
+      card.style.setProperty("--my", y + "%");
+      card.style.transform =
+        `perspective(750px) rotateX(${((50-y)/7).toFixed(2)}deg) rotateY(${((x-50)/7).toFixed(2)}deg) translateY(-5px)`;
+      card.classList.add("tilting");
+    };
+    const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
+    card.addEventListener("pointermove", tilt);
+    card.addEventListener("pointerdown", tilt);
+    card.addEventListener("pointerleave", untilt);
+    card.addEventListener("pointerup", untilt);
+    card.addEventListener("pointercancel", untilt);
+  });
   const ib = $("#intro-listen"); ib.dataset.label = "▶ পরিচিতি শুনুন";
   ib.onclick = () => playUrl("audio/intro.mp3", ib);
   const input = $("#search"), out = $("#search-results");
@@ -198,7 +242,7 @@ function renderQuiz(n){
       <h2>এই অধ্যায়ের খেলা</h2>
       <div class="progress">প্রশ্ন ${bnNum(i+1)} / ${bnNum(qs.length)}</div>
       <p class="q">${q.q}</p>
-      <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join("")}</div>
+      <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-j="${j}" style="animation-delay:${(j*0.07).toFixed(2)}s">${o}</button>`).join("")}</div>
     </section>`;
     box.querySelectorAll(".opt").forEach(b => b.onclick = () => {
       const j = +b.dataset.j;
@@ -434,6 +478,7 @@ function bindItems(updProgress, render){
 /* ---------- router ---------- */
 async function route(){
   stopAudio();
+  app.classList.remove("page-in"); void app.offsetWidth; app.classList.add("page-in");
   if (!recordedLoaded) await loadRecorded();
   const h = location.hash || "#/";
   const m = h.match(/^#\/chapter\/(\d+)$/);
