@@ -714,3 +714,10 @@ th{background:color-mix(in srgb,var(--accent) 14%,#fff8e1)}
     transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* identity footer card + sadqah jariyah note */
+#site-footer{padding:30px 16px 42px}
+.footer-card{max-width:520px;width:100%;margin:0 auto;background:linear-gradient(160deg,#fffdf4,#fdf3d8);border:1px solid #e3cf96;border-radius:20px;padding:20px 22px;box-shadow:0 10px 28px rgba(90,70,20,.14);text-align:center}
+.footer-head{display:flex;align-items:center;justify-content:center;gap:14px}
+.footer-text{text-align:left}
+.footer-dua{margin:14px auto 2px;font-size:15.5px;line-height:1.85;color:#5b4a1f;max-width:44ch}
