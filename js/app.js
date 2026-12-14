@@ -238,6 +238,310 @@ function homeView(){
   };
 }
 
+/* ---------- topic / item cards inside chapters ----------
+   Every topic (h2/h3 section) becomes a soft topic card; items inside
+   (table rows, list items, duas, steps, waqts, practice lines) become
+   small 3D mini-cards. Content nodes are moved, never rewritten, so
+   Arabic spans (and their listen buttons) stay exactly as they were. */
+function mkEl(tag, cls){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return e;
+}
+let cardSeq = 0;
+function stagger(e){
+  e.style.animationDelay = ((cardSeq++ % 10) * 0.045).toFixed(3) + "s";
+  return e;
+}
+
+/* table -> mini-card grid (one card per row) */
+function tableToCards(wrap){
+  const table = wrap.querySelector("table");
+  if (!table) return wrap;
+  const heads = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
+  const rows = [...table.querySelectorAll("tbody tr")];
+  const paired = heads.length === 4 && heads[0] === heads[2] && heads[1] === heads[3];
+  const grid = mkEl("div", "mini-grid" + (heads.length >= 4 && !paired ? " wide" : ""));
+  rows.forEach(tr => {
+    const cells = [...tr.children];
+    const card = stagger(mkEl("div", "mini-card item-card"));
+    const addCell = (td, head, into) => {
+      const hasAr = td.querySelector(".ar");
+      const line = mkEl("div", hasAr ? "mini-ar" : "mini-line");
+      if (!hasAr && head && heads.length > 2){
+        const lab = mkEl("span", "mini-label"); lab.textContent = head;
+        line.appendChild(lab);
+      }
+      while (td.firstChild) line.appendChild(td.firstChild);
+      into.appendChild(line);
+    };
+    if (paired){
+      for (let i = 0; i < cells.length; i += 2){
+        const pair = mkEl("div", "mini-pair");
+        addCell(cells[i], heads[i], pair);
+        if (cells[i+1]) addCell(cells[i+1], heads[i+1], pair);
+        card.appendChild(pair);
+      }
+    } else {
+      cells.forEach((td, i) => addCell(td, heads[i], card));
+    }
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+/* ul/ol -> mini-card grid (one card per item) */
+function listToCards(list){
+  const ordered = list.tagName === "OL";
+  const grid = mkEl("div", "mini-grid list-grid");
+  [...list.children].forEach((li, i) => {
+    const card = stagger(mkEl("div", "mini-card item-card list-card"));
+    if (ordered){
+      const badge = mkEl("span", "step-badge"); badge.textContent = bnNum(i + 1);
+      card.appendChild(badge);
+    }
+    const body = mkEl("div", "mini-body");
+    while (li.firstChild) body.appendChild(li.firstChild);
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+/* "শিরোনাম — আরবি অর্থ: …" paragraph -> dua/item card with heading */
+function duaCard(p, extraCls){
+  const card = stagger(mkEl("div", "mini-card dua-card" + (extraCls ? " " + extraCls : "")));
+  const first = p.firstChild;
+  if (first && first.nodeType === 3){
+    const m = first.textContent.match(/^([^—।]{2,62})—\s*/);
+    if (m && m[1].trim().length > 4 && p.querySelector(".ar")){
+      const h = mkEl("h4", "mini-title"); h.textContent = m[1].trim();
+      card.appendChild(h);
+      first.textContent = first.textContent.slice(m[0].length);
+      if (!first.textContent.trim()) first.remove();
+    }
+  }
+  card.appendChild(p);
+  return card;
+}
+const isDuaLike = p => {
+  if (!p.querySelector || !p.querySelector(".ar")) return false;
+  const first = p.firstChild;
+  return !!(first && first.nodeType === 3 && /^[^—।]{2,62}—/.test(first.textContent));
+};
+
+/* split a paragraph holding several duas into one card per dua (ch. 12) */
+function splitDuaCards(p){
+  const segments = [];
+  let seg = mkEl("p");
+  const flush = () => { if (seg.textContent.trim() || seg.querySelector(".ar")) segments.push(seg); seg = mkEl("p"); };
+  [...p.childNodes].forEach((node, idx, all) => {
+    if (node.nodeType === 3 && seg.querySelector(".ar")){
+      const next = all[idx + 1];
+      const m = node.textContent.match(/^(.*।\s*)([^।—]{2,62}—\s*)$/);
+      if (m && next && next.classList && next.classList.contains("ar")){
+        seg.appendChild(document.createTextNode(m[1]));
+        flush();
+        seg.appendChild(document.createTextNode(m[2]));
+        return;
+      }
+    }
+    seg.appendChild(node);
+  });
+  flush();
+  return segments.map(s => duaCard(s));
+}
+
+/* long step paragraph -> numbered step mini-cards (wudu, ch. 13) */
+function sentenceStepCards(p){
+  const text = p.textContent.trim();
+  const parts = text.split(/(?<=।)\s+/).map(s => s.trim()).filter(Boolean);
+  const grid = mkEl("div", "mini-grid list-grid");
+  parts.forEach((s, i) => {
+    const card = stagger(mkEl("div", "mini-card item-card list-card step-card"));
+    const badge = mkEl("span", "step-badge"); badge.textContent = bnNum(i + 1);
+    const body = mkEl("div", "mini-body"); body.textContent = s;
+    card.append(badge, body);
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+/* "ফজরে …। যোহরে …।" paragraph -> one card per waqt with rakat chips */
+const WAQTS = [["ফজরে","ফজর"],["যোহরে","যোহর"],["আসরে","আসর"],["মাগরিবে","মাগরিব"],["এশায়","এশা"]];
+function waqtCards(p){
+  const grid = mkEl("div", "mini-grid waqt-grid");
+  p.textContent.split(/(?<=।)\s+/).map(s => s.trim()).filter(Boolean).forEach(sent => {
+    const w = WAQTS.find(([k]) => sent.startsWith(k));
+    if (!w) return;
+    const card = stagger(mkEl("div", "mini-card waqt-card"));
+    const h = mkEl("h4", "waqt-name"); h.textContent = w[1];
+    card.appendChild(h);
+    const chips = mkEl("div", "rakat-chips");
+    sent.slice(w[0].length).replace(/।$/, "").split(",")
+      .map(s => s.trim()).filter(Boolean).forEach(part => {
+        part.split(/\s+ও\s+/).map(s => s.trim()).filter(Boolean).forEach(r => {
+          const chip = mkEl("span", "rakat-chip"); chip.textContent = r;
+          chips.appendChild(chip);
+        });
+      });
+    card.appendChild(chips);
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+/* transform the node list inside one topic/subtopic card */
+function fillCardBody(body, nodes, ctx){
+  let i = 0;
+  while (i < nodes.length){
+    const node = nodes[i];
+    if (node.nodeType !== 1){ i++; continue; }
+    if (node.tagName === "H3"){
+      const sub = stagger(mkEl("section", "sub-card"));
+      node.classList.add("sub-title");
+      sub.appendChild(node);
+      const inner = [];
+      i++;
+      while (i < nodes.length && !(nodes[i].nodeType === 1 && nodes[i].tagName === "H3"))
+        inner.push(nodes[i++]);
+      fillCardBody(sub, inner, ctx);
+      body.appendChild(sub);
+      continue;
+    }
+    if (node.classList.contains("tbl-wrap")){ body.appendChild(tableToCards(node)); i++; continue; }
+    if (node.tagName === "UL" || node.tagName === "OL"){ body.appendChild(listToCards(node)); i++; continue; }
+    if (node.classList.contains("surah")){ body.appendChild(node); i++; continue; }
+    if (node.tagName === "P" && node.classList.contains("ar-line")){
+      const card = stagger(mkEl("div", "mini-card practice-card"));
+      card.appendChild(node); i++;
+      if (i < nodes.length && nodes[i].nodeType === 1 && nodes[i].classList.contains("meaning")){
+        card.appendChild(nodes[i]); i++;
+      }
+      body.appendChild(card);
+      continue;
+    }
+    if (node.tagName === "P" && ctx.chapter === 13 && ctx.title === "কোন ওয়াক্তে কয় রাকাত"
+        && WAQTS.some(([k]) => node.textContent.trim().startsWith(k))){
+      body.appendChild(waqtCards(node)); i++; continue;
+    }
+    if (node.tagName === "P" && ctx.chapter === 13 && ctx.title === "অজু"
+        && !node.querySelector(".ar") && node.textContent.length > 160){
+      body.appendChild(sentenceStepCards(node)); i++; continue;
+    }
+    if (node.tagName === "P" && ctx.chapter === 13 && ctx.title === "নামাজের ধাপ"){
+      const card = stagger(mkEl("div", "mini-card step-card"));
+      const badge = mkEl("span", "step-badge");
+      badge.textContent = bnNum(++ctx.stepNo);
+      card.append(badge, node);
+      body.appendChild(card); i++; continue;
+    }
+    if (node.tagName === "P" && isDuaLike(node)){
+      body.appendChild(duaCard(node)); i++; continue;
+    }
+    body.appendChild(node); i++;
+  }
+}
+
+function cardifyChapter(reading, n){
+  if (!reading) return;
+  cardSeq = 0;
+  const nodes = [...reading.childNodes];
+  const frag = document.createDocumentFragment();
+
+  /* chapters without h2 sections: every paragraph its own card */
+  if (n === 1 || n === 12 || n === 14){
+    let duaNo = 0, hadithNo = 0, lastCard = null;
+    nodes.forEach((node, idx) => {
+      if (node.nodeType === 1 && node.classList.contains("meaning") && lastCard){
+        lastCard.appendChild(node); return;
+      }
+      if (node.nodeType !== 1) return;
+      if (n === 12 && node.tagName === "P" && node.querySelector(".ar")){
+        splitDuaCards(node).forEach(card => { card.classList.add("dua-item"); duaNo++; frag.appendChild(card); });
+        return;
+      }
+      const card = stagger(mkEl("div", "mini-card text-card"));
+      if (n === 12 && /হাদিস/.test(node.textContent) && idx > 0 && duaNo > 0){
+        card.classList.add("hadith-card");
+        const h = mkEl("h4", "mini-title");
+        h.textContent = "ছোট হাদিস " + bnNum(++hadithNo);
+        card.appendChild(h);
+      }
+      if (n === 14) card.classList.add("exercise-card");
+      if (node.classList.contains("ar-line")) card.classList.add("practice-card");
+      card.appendChild(node);
+      lastCard = card;
+      frag.appendChild(card);
+    });
+    reading.replaceChildren(frag);
+    reading.classList.add("cardified");
+    return;
+  }
+
+  /* split into intro + h2 topic sections */
+  const sections = [{title:null, nodes:[]}];
+  nodes.forEach(node => {
+    if (node.nodeType === 1 && node.tagName === "H2")
+      sections.push({title:node, nodes:[]});
+    else sections[sections.length - 1].nodes.push(node);
+  });
+
+  let topicNo = 0;
+  sections.forEach(sec => {
+    const meaningful = sec.nodes.some(x => x.nodeType === 1);
+    if (!sec.title && !meaningful) return;
+    if (n === 11 && !sec.title){
+      /* intro card, then surah panels stay as they are */
+      sec.nodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.classList.contains("surah")){ frag.appendChild(node); return; }
+        const card = stagger(mkEl("div", "mini-card text-card intro-card"));
+        card.appendChild(node);
+        frag.appendChild(card);
+      });
+      return;
+    }
+    const card = stagger(mkEl("section", "topic-card" + (sec.title ? "" : " intro-topic")));
+    const ctx = {chapter:n, title:sec.title ? sec.title.textContent.trim() : "", stepNo:0};
+    if (sec.title){
+      topicNo++;
+      const head = mkEl("div", "topic-head");
+      const badge = mkEl("span", "topic-no"); badge.textContent = bnNum(topicNo);
+      sec.title.classList.add("topic-title");
+      head.append(badge, sec.title);
+      card.appendChild(head);
+    }
+    fillCardBody(card, sec.nodes, ctx);
+    frag.appendChild(card);
+  });
+  reading.replaceChildren(frag);
+  reading.classList.add("cardified");
+}
+
+/* gentle 3D tilt on topic/mini cards (delegated, mouse + touch) */
+function bindCardTilt(reading){
+  if (!reading || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let current = null;
+  const reset = () => { if (current){ current.style.transform = ""; current.classList.remove("tilting"); current = null; } };
+  reading.addEventListener("pointermove", e => {
+    const card = e.target.closest(".mini-card,.topic-card");
+    if (!card || card.classList.contains("surah")){ reset(); return; }
+    if (current && current !== card) reset();
+    current = card;
+    const r = card.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * 100;
+    const y = ((e.clientY - r.top) / r.height) * 100;
+    const amp = card.classList.contains("topic-card") ? 1.6 : 3.2;
+    card.style.transform =
+      `perspective(1000px) rotateX(${((50-y)/50*amp).toFixed(2)}deg) rotateY(${((x-50)/50*amp).toFixed(2)}deg) translateY(-3px)`;
+    card.classList.add("tilting");
+  });
+  reading.addEventListener("pointerleave", reset);
+  reading.addEventListener("pointerup", reset);
+  reading.addEventListener("pointercancel", reset);
+}
+
 function chapterView(n){
   const c = window.CHAPTERS.find(x => x.num === n);
   if (!c){ location.hash = "#/"; return; }
@@ -273,6 +577,8 @@ function chapterView(n){
     e.target.classList.toggle("done", now);
     e.target.textContent = now ? "✓ পড়া হয়েছে" : "পড়া হয়েছে বলে চিহ্ন দিন";
   };
+  cardifyChapter(app.querySelector(".reading"), n);
+  bindCardTilt(app.querySelector(".reading"));
   decorateArabic(app);
   if (n === 11) decorateWholeSurahs(app);
   app.querySelectorAll(".surah").forEach(panel => {
