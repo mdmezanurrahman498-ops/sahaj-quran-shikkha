@@ -895,3 +895,77 @@ body{
 .hero-logo{width:84px;height:84px;display:block;margin:0 auto 8px;position:relative;z-index:1}
 .footer-logo{width:54px;height:54px;display:block;margin:0 auto 10px}
 @media (max-width:560px){.cover-logo{width:92px;height:92px}.brand-logo{width:36px;height:36px}.hero-logo{width:72px;height:72px}}
+
+/* ============================================================
+   নরম পলিশ (2026-12-15) — চোখে-লাগা রিং নরম, ১৪ রঙ,
+   সহজ-সরল ৩ডি। আগের সব সাজের উপর শেষ স্তর।
+   ============================================================ */
+
+/* ---- rings: thin, pale gold, slow, soft glow ----
+   outer = faint solid circle, inner = very subtle dashed */
+.ring-out{border:1.5px solid rgba(201,162,39,.34);
+  box-shadow:0 0 14px rgba(230,198,92,.22),inset 0 0 12px rgba(230,198,92,.14);
+  animation:ringSpin 26s linear infinite}
+.ring-in{border:1.5px dashed rgba(201,162,39,.42);
+  animation:ringSpinRev 20s linear infinite}
+.num-ring{animation:bob 5.2s ease-in-out infinite;
+  filter:drop-shadow(0 7px 11px rgba(60,45,5,.2))}
+.num-inner{border-color:rgba(201,162,39,.75);
+  box-shadow:inset 0 3px 7px rgba(255,255,255,.35),inset 0 -7px 12px rgba(0,0,0,.34),
+    0 5px 11px rgba(0,0,0,.22),0 0 0 4px rgba(255,255,255,.55)}
+.ch-medallion,.score-circle{animation:medalFloat 6s ease-in-out infinite;
+  filter:drop-shadow(0 12px 18px rgba(6,54,38,.26))}
+
+/* ---- chapter page follows its card colour ---- */
+.medal-num,.quiz .score{
+  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--accent) 66%,#fff),
+    var(--accent) 56%,var(--accent2));
+  border-color:rgba(201,162,39,.8)}
+.chapter-head h1{color:var(--accent2)}
+.chapter-head .ch-no{color:color-mix(in srgb,var(--accent) 62%,#a8841a)}
+.orn-divider i{color:color-mix(in srgb,var(--accent) 55%,#c9a227);
+  border-color:color-mix(in srgb,var(--accent) 40%,rgba(201,162,39,.7))}
+.orn-divider span{background:linear-gradient(90deg,transparent,
+  color-mix(in srgb,var(--accent) 45%,#c9a227))}
+.orn-divider span:last-child{background:linear-gradient(90deg,
+  color-mix(in srgb,var(--accent) 45%,#c9a227),transparent)}
+.reading h2,.quiz h2,.quiz .result h2{color:var(--accent2)}
+.narration-card,.quiz{border-color:color-mix(in srgb,var(--accent) 26%,#e3d3a8);
+  background:linear-gradient(180deg,#ffffff 18%,var(--tint,#f2f7f1))}
+.reading{border-color:color-mix(in srgb,var(--accent) 24%,#e3d3a8)}
+.outline-pill{color:var(--accent2);border-color:var(--accent)}
+.outline-pill:hover{background:var(--tint,#e8f4ee)}
+
+/* ---- cards: gentle lift, soft shadow, calm shine ---- */
+.card{transition:transform .38s cubic-bezier(.22,.9,.32,1),box-shadow .38s ease,border-color .38s ease;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--c) 16%,#e7d9b0),0 12px 24px rgba(60,45,5,.1)}
+.card:hover,.card.tilting{
+  box-shadow:0 7px 0 color-mix(in srgb,var(--c) 24%,#e7d9b0),0 22px 38px rgba(60,45,5,.17)}
+.card::before{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);
+  background-size:250% 100%;background-position:130% 0}
+.card:hover::before,.card.tilting::before{animation:goldSweep 1.15s ease}
+
+/* ---- surah bands: softer varied hues ---- */
+.surah:nth-of-type(5n+1) .surah-band{background:linear-gradient(90deg,#0d4f3a,#17795a 50%,#0d4f3a)}
+.surah:nth-of-type(5n+2) .surah-band{background:linear-gradient(90deg,#4c2a63,#74489a 50%,#4c2a63)}
+.surah:nth-of-type(5n+3) .surah-band{background:linear-gradient(90deg,#1d4a68,#35779e 50%,#1d4a68)}
+.surah:nth-of-type(5n+4) .surah-band{background:linear-gradient(90deg,#6e3b16,#a8642c 50%,#6e3b16)}
+.surah:nth-of-type(5n)   .surah-band{background:linear-gradient(90deg,#6b2233,#9c4257 50%,#6b2233)}
+.surah{transition:transform .4s ease,box-shadow .4s ease}
+
+/* ---- buttons: soft 3D depth, gentle press ---- */
+.listen-btn,.gold-pill,.quiz .opt,.mark-btn,.ch-nav a{
+  transition:transform .22s ease,box-shadow .22s ease,background .22s ease}
+.listen-btn:active{transform:translateY(3px);
+  box-shadow:0 2px 0 #8a6d10,0 6px 12px rgba(160,120,20,.3)}
+.next-lesson{animation:btnPulse 3.4s ease-in-out infinite}
+
+/* ---- hero ornaments: calmer ---- */
+.hero-ring{animation:ringSpin 30s linear infinite;opacity:.55}
+.intro{box-shadow:0 16px 36px rgba(6,54,38,.26),inset 0 1px 0 rgba(255,255,255,.16)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
+    transition-duration:.001s!important}
+  html{scroll-behavior:auto}
+}
