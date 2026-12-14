@@ -139,7 +139,7 @@ const COLORS = ["#0e6b4f","#b07d10","#7d3c98","#1a5276","#922b21","#117a65","#93
 function homeView(){
   const read = readSet();
   app.innerHTML = `
-    <section class="intro">
+    <section class="intro"><span class="hero-orb orb1" aria-hidden="true">۞</span><span class="hero-orb orb2" aria-hidden="true">✦</span><span class="hero-ring" aria-hidden="true"></span>
       <h2>এই বইয়ে যা যা শিখতে পারবেন</h2>
       <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ছোট সূরা, প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
       <p>আরবি লেখার পাশে শোনার বাটন থাকলে চাপ দিলেই শুদ্ধ উচ্চারণ শুনতে পাবেন। প্রতিটি অধ্যায়ের শেষে ছোট্ট খেলা আর কুইজ আছে — খেলতে খেলতে শেখা যাবে, নিজেকে যাচাইও করা যাবে।</p>
@@ -150,7 +150,7 @@ function homeView(){
     <div class="cards">
       ${window.CHAPTERS.map((c,idx) => `
         <a class="card" href="#/chapter/${c.num}" style="animation-delay:${(idx*0.055).toFixed(2)}s">
-          <span class="num" style="background:linear-gradient(150deg,${COLORS[(c.num-1)%COLORS.length]},#063626);animation-delay:${(idx*0.22).toFixed(2)}s">${c.numBn}</span>
+          <span class="num-ring" style="--c:${COLORS[(c.num-1)%COLORS.length]};animation-delay:${(idx*0.22).toFixed(2)}s"><span class="num-inner">${c.numBn}</span></span>
           <span class="card-title">${c.title}</span>
           ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
         </a>`).join("")}
@@ -196,7 +196,7 @@ function chapterView(n){
   if (!c){ location.hash = "#/"; return; }
   const read = readSet().has(n);
   app.innerHTML = `
-    <div class="chapter-head"><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
+    <div class="chapter-head"><div class="ch-medallion" aria-hidden="true"><span>۞</span></div><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
     ${n <= 6 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
     <article class="reading">${c.html}</article>
     <div id="quiz"></div>
@@ -214,6 +214,16 @@ function chapterView(n){
     e.target.textContent = now ? "✓ পড়া হয়েছে" : "পড়া হয়েছে বলে চিহ্ন দিন";
   };
   decorateArabic(app);
+  app.querySelectorAll(".surah").forEach(panel => {
+    const tilt = e => { const r = panel.getBoundingClientRect();
+      const x = ((e.clientX-r.left)/r.width)*100, y = ((e.clientY-r.top)/r.height)*100;
+      panel.style.transform = `perspective(1000px) rotateX(${((50-y)/14).toFixed(2)}deg) rotateY(${((x-50)/14).toFixed(2)}deg) translateY(-3px)`; };
+    const untilt = () => { panel.style.transform = ""; };
+    panel.addEventListener("pointermove", tilt);
+    panel.addEventListener("pointerleave", untilt);
+    panel.addEventListener("pointerup", untilt);
+    panel.addEventListener("pointercancel", untilt);
+  });
   renderQuiz(n);
   window.scrollTo(0,0);
 }
