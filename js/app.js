@@ -203,7 +203,7 @@ function chapterView(n){
   app.style.setProperty("--accent2", acc2);
   app.innerHTML = `
     <div class="chapter-head"><div class="ch-medallion" aria-hidden="true"><span>۞</span></div><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
-    ${n <= 6 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
+    ${n <= 14 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
     <article class="reading">${c.html}</article>
     <div id="quiz"></div>
     <div class="ch-nav">
