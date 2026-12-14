@@ -24,18 +24,33 @@ function resolveKey(text){
   return window.AUDIO_MAP[t] || normIdx[norm(t)] || looseIdx[loose(t)] || null;
 }
 
-/* ---------- recorded-audio mapping (reader) ---------- */
-let recorded = {};   // audio_key -> file_path
+/* ---------- recorded-audio mapping (reader) ----------
+   recorded[key] = {p: file_path, v: version}. The list is remembered on
+   the device, so recordings already heard keep playing offline (the
+   service worker caches the audio file itself on first play). The
+   version comes from updated_at, so a re-recording is a fresh URL. */
+let recorded = {};
 let recordedLoaded = false;
+try{ recorded = JSON.parse(localStorage.getItem("sqk-recorded") || "{}") || {}; }catch(e){ recorded = {}; }
+function saveRecordedCache(){
+  try{ localStorage.setItem("sqk-recorded", JSON.stringify(recorded)); }catch(e){}
+}
 async function loadRecorded(){
   try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?select=audio_key,file_path`,
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?select=audio_key,file_path,updated_at`,
       {headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`}});
-    if (r.ok){ recorded = {}; for (const row of await r.json()) recorded[row.audio_key]=row.file_path; }
-  }catch(e){ /* offline: buttons stay "শীঘ্রই আসছে" */ }
+    if (r.ok){
+      recorded = {};
+      for (const row of await r.json())
+        recorded[row.audio_key] = {p: row.file_path,
+          v: row.updated_at ? Date.parse(row.updated_at) || row.updated_at : "1"};
+      saveRecordedCache();
+    }
+  }catch(e){ /* offline: keep the remembered list from last time */ }
   recordedLoaded = true;
 }
 const publicUrl = path => `${SUPABASE_URL}/storage/v1/object/public/quran-audio/${path}`;
+const recordedUrl = key => publicUrl(recorded[key].p) + "?v=" + recorded[key].v;
 
 /* ---------- single audio player ---------- */
 const player = new Audio();
@@ -74,7 +89,7 @@ function decorateArabic(root){
     b.className = "listen-btn" + (inLine ? "" : " small");
     b.dataset.label = "▶ শুনুন"; b.textContent = b.dataset.label;
     if (key && recorded[key]){
-      b.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), b);
+      b.onclick = () => playUrl(recordedUrl(key), b);
       span.style.cursor = "pointer";
       span.onclick = () => b.click();
     } else {
@@ -105,7 +120,7 @@ function decorateWholeSurahs(root){
     b.dataset.key = key;
     b.dataset.label = "▶ পুরো সূরা শুনুন"; b.textContent = b.dataset.label;
     if (recorded[key]){
-      b.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), b);
+      b.onclick = () => playUrl(recordedUrl(key), b);
     } else {
       b.classList.add("pending");
       b.title = "শীঘ্রই আসছে";
@@ -189,11 +204,13 @@ function homeView(){
   const read = readSet();
   app.innerHTML = `
     <section class="intro"><img src="images/logo.svg" alt="" class="hero-logo" aria-hidden="true"><span class="hero-orb orb2" aria-hidden="true">✦</span><span class="hero-ring" aria-hidden="true"></span>
+      <h1 class="sr-only">সহজ কুরআন শিক্ষা — দোয়া ও নামাজসহ</h1>
       <h2>এই বইয়ে যা যা শিখতে পারবেন</h2>
       <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ১১টি ছোট সূরা (ফাতিহা ও ফীল থেকে নাস), প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
       <p>আরবি লেখার পাশে শোনার বাটন থাকলে চাপ দিলেই শুদ্ধ উচ্চারণ শুনতে পাবেন। প্রতিটি অধ্যায়ের শেষে ছোট্ট খেলা আর কুইজ আছে — খেলতে খেলতে শেখা যাবে, নিজেকে যাচাইও করা যাবে।</p>
       <div class="listen-row"><button class="listen-btn" id="intro-listen">▶ পরিচিতি শুনুন</button></div>
     </section>
+    <div id="install-slot"></div>
     <input class="search-box" id="search" type="search" placeholder="বইতে খুঁজুন — যেমন: তাশদীদ, অজু, ঘুমের দোয়া">
     <div class="search-results" id="search-results"></div>
     <div class="cards">
@@ -228,6 +245,7 @@ function homeView(){
   }
   const ib = $("#intro-listen"); ib.dataset.label = "▶ পরিচিতি শুনুন";
   ib.onclick = () => playUrl("audio/intro.mp3", ib);
+  renderInstallCard();
   const input = $("#search"), out = $("#search-results");
   input.oninput = () => {
     const q = input.value.trim();
@@ -805,16 +823,18 @@ async function saveAudio(key, blob, ext){
              "Content-Type":"application/json", Prefer:"resolution=merge-duplicates"},
     body: JSON.stringify({audio_key:key, file_path:path})});
   if (!row.ok) throw new Error("row " + row.status);
-  recorded[key] = path;
+  recorded[key] = {p: path, v: Date.now()};
+  saveRecordedCache();
 }
 async function deleteAudio(key){
-  const path = recorded[key];
+  const path = recorded[key] && recorded[key].p;
   await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`,
     {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
   const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?audio_key=eq.${encodeURIComponent(key)}`,
     {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
   if (!r.ok) throw new Error("delete " + r.status);
   delete recorded[key];
+  saveRecordedCache();
 }
 
 function bindItems(updProgress, render){
@@ -863,7 +883,7 @@ function bindItems(updProgress, render){
 
     const playBtn = el.querySelector(".play");
     if (playBtn){ playBtn.dataset.label = "▶ শুনুন";
-      playBtn.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), playBtn); }
+      playBtn.onclick = () => playUrl(recordedUrl(key), playBtn); }
 
     const file = el.querySelector('input[type="file"]');
     file.onchange = async () => {
@@ -882,6 +902,68 @@ function bindItems(updProgress, render){
       updProgress(); render();
     };
   });
+}
+
+/* ---------- installable app (PWA) + offline ----------
+   The service worker saves the book and Bangla narration on the device;
+   her recordings are saved inside the app the first time they are
+   played online, so they replay offline too. */
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+/* back online: refresh the recording list so new recordings appear */
+window.addEventListener("online", async () => {
+  recordedLoaded = false;
+  await loadRecorded();
+  if (!app.hidden && location.hash !== "#/mezan-record-498") route();
+});
+
+let deferredInstall = null;
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstall = e;
+  renderInstallCard();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstall = null;
+  const slot = $("#install-slot"); if (slot) slot.innerHTML = "";
+  toast("আলহামদুলিল্লাহ, অ্যাপটি ইনস্টল হয়েছে। এখন অফলাইনেও পড়তে পারবেন।");
+});
+function renderInstallCard(){
+  const slot = $("#install-slot");
+  if (!slot || isStandalone() || localStorage.getItem("sqk-install-dismissed")) return;
+  if (!deferredInstall && !isIOS()){ slot.innerHTML = ""; return; }
+  slot.innerHTML = `<section class="install-card">
+    <img src="images/logo.svg" alt="" class="install-logo" aria-hidden="true">
+    <div class="install-text">
+      <strong>অ্যাপটি ইনস্টল করুন</strong>
+      <span>${deferredInstall
+        ? "ফোনে অ্যাপ হিসেবে রাখলে ইন্টারনেট ছাড়াও বইটি পড়া আর শোনা যাবে।"
+        : "শেয়ার বাটনে চাপ দিয়ে “হোম স্ক্রিনে যোগ করুন” বেছে নিলেই অ্যাপ হিসেবে থাকবে, অফলাইনেও চলবে।"}</span>
+    </div>
+    ${deferredInstall ? `<button class="gold-pill install-btn" id="install-btn">ইনস্টল করুন</button>` : ""}
+    <button class="install-close" id="install-close" aria-label="বন্ধ করুন">✕</button>
+  </section>`;
+  const btn = $("#install-btn");
+  if (btn) btn.onclick = async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    const choice = await deferredInstall.userChoice.catch(() => null);
+    deferredInstall = null;
+    if (choice && choice.outcome === "accepted") slot.innerHTML = "";
+    else renderInstallCard();
+  };
+  $("#install-close").onclick = () => {
+    localStorage.setItem("sqk-install-dismissed", "1");
+    slot.innerHTML = "";
+  };
 }
 
 /* ---------- topbar search ---------- */
