@@ -969,3 +969,129 @@ body{
     transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* ============================================================
+   অধ্যায়ের ভেতরে ছোট ছোট কার্ড (2026-12-15)
+   Topic cards + item mini-cards: soft pastel tint of the
+   chapter colour, thin border, gentle 3D tilt/lift/shadow,
+   staggered entrance, centred text, large Arabic.
+   ============================================================ */
+.reading.cardified{background:transparent;border:none;box-shadow:none;
+  padding:2px 0 6px;perspective:1200px}
+.reading.cardified>*{animation:riseIn .55s cubic-bezier(.22,.9,.32,1) backwards}
+.reading.cardified p{max-width:none}
+
+/* ---- topic card (one h2 section) ---- */
+.topic-card{position:relative;transform-style:preserve-3d;will-change:transform;
+  background:linear-gradient(180deg,#ffffff 14%,var(--tint,#f2f7f1));
+  border:1.5px solid color-mix(in srgb,var(--accent) 26%,#e3d3a8);
+  border-radius:20px;padding:20px clamp(14px,3.5vw,26px) 22px;margin:0 0 18px;
+  box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 14%,#e7d9b0),
+             0 16px 32px rgba(60,45,5,.11);
+  transition:transform .35s cubic-bezier(.22,.9,.32,1),box-shadow .35s ease}
+.topic-card.tilting{box-shadow:0 8px 0 color-mix(in srgb,var(--accent) 20%,#e7d9b0),
+  0 26px 44px rgba(60,45,5,.17)}
+.topic-head{display:flex;flex-direction:column;align-items:center;gap:9px;margin:2px 0 14px}
+.topic-no{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  color:#f2d98c;font-weight:700;font-size:17px;line-height:1;
+  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--accent) 66%,#fff),
+    var(--accent) 56%,var(--accent2));
+  border:2px solid rgba(201,162,39,.8);
+  box-shadow:inset 0 2px 5px rgba(255,255,255,.4),inset 0 -5px 9px rgba(0,0,0,.34),
+    0 5px 11px rgba(0,0,0,.22);
+  animation:bob 5.2s ease-in-out infinite}
+.reading .topic-title{margin:0;font-size:1.3em;color:var(--accent2);text-align:center}
+.reading .topic-title::after{content:"";display:block;width:64px;height:2px;margin:8px auto 0;
+  border-radius:3px;background:linear-gradient(90deg,transparent,
+  color-mix(in srgb,var(--accent) 55%,#c9a227),transparent)}
+.topic-card>p{margin:.55em auto;text-align:center;line-height:1.95}
+
+/* ---- subtopic card (h3) ---- */
+.sub-card{transform-style:preserve-3d;
+  background:rgba(255,255,255,.72);
+  border:1px solid color-mix(in srgb,var(--accent) 20%,#e7d9b0);
+  border-radius:16px;padding:16px clamp(12px,3vw,20px) 18px;margin:16px 0 6px;
+  box-shadow:0 10px 22px rgba(60,45,5,.08);
+  animation:riseIn .55s cubic-bezier(.22,.9,.32,1) backwards;
+  transition:transform .35s ease,box-shadow .35s ease}
+.reading .sub-title{margin:0 0 10px;font-size:1.14em;color:var(--accent2);text-align:center}
+.sub-card>p{margin:.5em auto;text-align:center;line-height:1.95}
+
+/* ---- mini-card grids ---- */
+.mini-grid{display:grid;gap:11px;margin:14px 0 6px;
+  grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr))}
+.mini-grid.wide{grid-template-columns:repeat(auto-fit,minmax(min(232px,100%),1fr))}
+.mini-grid.list-grid{grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}
+.mini-card{position:relative;transform-style:preserve-3d;will-change:transform;
+  background:linear-gradient(165deg,#ffffff 32%,var(--tint,#f2f7f1));
+  border:1.5px solid color-mix(in srgb,var(--accent) 24%,#e7d9b0);
+  border-radius:15px;padding:14px 13px;text-align:center;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 13%,#e7d9b0),
+             0 11px 22px rgba(60,45,5,.1);
+  animation:riseIn .55s cubic-bezier(.22,.9,.32,1) backwards;
+  transition:transform .32s cubic-bezier(.22,.9,.32,1),box-shadow .32s ease,
+             border-color .32s ease}
+.mini-card:hover,.mini-card.tilting{border-color:color-mix(in srgb,var(--accent) 55%,#c9a227);
+  box-shadow:0 7px 0 color-mix(in srgb,var(--accent) 20%,#e7d9b0),
+             0 20px 36px rgba(60,45,5,.17)}
+.mini-card p{margin:.35em auto;text-align:center;line-height:1.95}
+.mini-card .ar{font-size:1.5em;color:var(--accent2)}
+.mini-ar{font-size:1.18em;line-height:2.05;color:var(--accent2);margin:2px 0}
+.mini-ar .ar{font-size:1.45em}
+.mini-line{margin:5px 0;line-height:1.8}
+.mini-label{display:block;font-size:.78em;font-weight:700;letter-spacing:.3px;
+  color:color-mix(in srgb,var(--accent) 68%,#8a6d10)}
+.mini-pair{padding:4px 2px}
+.mini-pair+.mini-pair{border-top:1px dashed color-mix(in srgb,var(--accent) 30%,#e7d9b0);
+  margin-top:8px;padding-top:10px}
+.mini-title{margin:0 0 8px;font-size:1.08em;color:var(--accent2);text-align:center}
+.mini-title::after{content:"";display:block;width:44px;height:2px;margin:6px auto 0;
+  border-radius:3px;background:linear-gradient(90deg,transparent,#c9a227,transparent)}
+.mini-body{line-height:1.9}
+.mini-card .listen-btn{margin:4px 2px;vertical-align:middle}
+
+/* ---- full-width item cards: dua / step / practice / text ---- */
+.dua-card,.text-card,.exercise-card,.practice-card{
+  max-width:680px;margin:0 auto 14px;padding:18px clamp(15px,4vw,26px)}
+.topic-card .dua-card,.sub-card .dua-card{margin-bottom:12px}
+.dua-card .ar{font-size:1.65em}
+.practice-card .ar-line{margin:.2em 0}
+.text-card.intro-card{max-width:none}
+.step-card{padding-top:20px}
+.topic-card>.step-card{max-width:680px;margin:0 auto 12px}
+.step-badge{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 9px;
+  border-radius:50%;color:#f2d98c;font-weight:700;font-size:16px;line-height:1;
+  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--accent) 66%,#fff),
+    var(--accent) 56%,var(--accent2));
+  border:2px solid rgba(201,162,39,.8);
+  box-shadow:inset 0 2px 5px rgba(255,255,255,.4),inset 0 -5px 9px rgba(0,0,0,.34),
+    0 4px 9px rgba(0,0,0,.2)}
+.list-card .step-badge{margin-bottom:8px}
+
+/* ---- waqt cards with rakat chips ---- */
+.waqt-grid{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
+.waqt-card{padding:18px 12px 16px}
+.waqt-name{margin:0 0 11px;font-size:1.32em;color:var(--accent2)}
+.waqt-name::after{content:"";display:block;width:44px;height:2px;margin:7px auto 0;
+  border-radius:3px;background:linear-gradient(90deg,transparent,#c9a227,transparent)}
+.rakat-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.rakat-chip{display:inline-block;padding:5px 13px;border-radius:999px;font-size:.92em;
+  font-weight:600;color:var(--accent2);
+  background:color-mix(in srgb,var(--accent) 10%,#fff);
+  border:1.5px solid color-mix(in srgb,var(--accent) 34%,#e7d9b0);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 16%,#e7d9b0),
+             0 7px 14px rgba(60,45,5,.1);
+  transition:transform .22s ease,box-shadow .22s ease}
+.rakat-chip:hover{transform:translateY(-2px)}
+
+@media(max-width:520px){
+  .topic-card{padding:17px 13px 19px;border-radius:18px}
+  .mini-grid{gap:9px}
+  .mini-card{padding:12px 10px;border-radius:14px}
+  .dua-card,.text-card,.exercise-card,.practice-card{padding:16px 14px}
+  .dua-card .ar{font-size:1.5em}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
+    transition-duration:.001s!important}
+}
