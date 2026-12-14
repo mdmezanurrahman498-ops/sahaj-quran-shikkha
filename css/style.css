@@ -1095,3 +1095,84 @@ body{
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
     transition-duration:.001s!important}
 }
+
+/* ============================================================
+   পাঠকের সুবিধা (2026-12-15) — কার্ড ধরলে/ছুঁলে যেন না নড়ে
+   3D stays, but movement is slight and never hinders reading:
+   large cards do not tilt at all (soft shadow lift only),
+   small mini-cards tilt at most 2deg on fine-pointer hover,
+   nothing tilts or shrinks on touch / while pressed.
+   ============================================================ */
+
+/* gentle entrance: fade + 6px rise, quick, once (replaces
+   the bigger riseIn/cardIn/qFlip/resultFlip entrances) */
+@keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes qIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes qFlip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes resultFlip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{animation:cardIn .45s ease-out backwards}
+.reading.cardified>*,.sub-card,.mini-card{animation:riseIn .45s ease-out backwards}
+.chapter-head,.narration-card,.quiz .q,.quiz .opt,.quiz .result{animation-duration:.45s}
+
+/* badge/medallion float: slow and tiny, no rotateY swing */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes medalFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.num-ring,.topic-no{animation:bob 6s ease-in-out infinite}
+.ch-medallion,.score-circle{animation:medalFloat 7s ease-in-out infinite}
+.footer-photo{animation:medalFloat 7s ease-in-out infinite}
+
+/* large cards: never tilt/rotate/scale — shadow lift only */
+.topic-card,.sub-card,.surah,.dua-card,.waqt-card,
+.text-card,.practice-card,.exercise-card,.step-card{
+  transform:none;will-change:auto;
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.topic-card.tilting{transform:none}
+@media(hover:hover) and (pointer:fine){
+  .topic-card:hover,.sub-card:hover,.surah:hover,
+  .dua-card:hover,.waqt-card:hover,.text-card:hover,
+  .practice-card:hover,.exercise-card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 7px 0 color-mix(in srgb,var(--accent) 18%,#e7d9b0),
+               0 22px 40px rgba(60,45,5,.16)}
+  .surah:hover{box-shadow:0 20px 40px rgba(90,70,20,.2),
+    inset 0 0 0 6px rgba(255,253,246,.7),inset 0 0 42px rgba(201,162,39,.17)}
+  .mini-card:hover,.mini-card.tilting{
+    box-shadow:0 6px 0 color-mix(in srgb,var(--accent) 18%,#e7d9b0),
+               0 17px 32px rgba(60,45,5,.15)}
+}
+
+/* no shrink / half / fade effect while holding any card */
+.card:active,.mini-card:active,.topic-card:active,.sub-card:active,
+.surah:active,.dua-card:active,.waqt-card:active,.text-card:active,
+.practice-card:active,.exercise-card:active,.step-card:active{
+  transform:none!important;opacity:1!important}
+
+/* touch devices: no hover lift/tilt at all, cards stay put */
+@media(hover:none),(pointer:coarse){
+  .card:hover,.card.tilting,.mini-card:hover,.mini-card.tilting,
+  .topic-card:hover,.sub-card:hover,.surah:hover,.dua-card:hover,
+  .waqt-card:hover,.text-card:hover,.practice-card:hover,
+  .exercise-card:hover,.rakat-chip:hover,.search-results a:hover{
+    transform:none!important}
+  .card:hover::before,.card.tilting::before{opacity:0;animation:none}
+  .card:hover .num-ring::before,.card.tilting .num-ring::before{animation-duration:26s}
+}
+
+/* buttons: keep soft 3D depth press, no scale shrink */
+.gold-btn:active,.listen-btn:active,.narration-btn:active,
+.gold-pill:active,.top-tools button:active,.quiz .opt:active:not(:disabled){
+  transform:translateY(2px)}
+.gold-btn:hover,.listen-btn:hover,.narration-btn:hover{transform:translateY(-2px)}
+.quiz .opt:hover:not(:disabled){transform:translateY(-2px)}
+
+/* reduced motion: everything off */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .card:hover,.mini-card:hover,.topic-card:hover,.sub-card:hover,
+  .surah:hover,.dua-card:hover,.waqt-card:hover,.text-card:hover,
+  .practice-card:hover,.exercise-card:hover{transform:none!important}
+  html{scroll-behavior:auto}
+}
+.item-btns button:active,.item-btns label:active{transform:translateY(2px)}
