@@ -88,7 +88,14 @@ function toast(text){
 function decorateArabic(root, chapterNo){
   /* অনুশীলন/যাচাই/কুইজের আরবিতে শোনার বাটন নয় — পাঠক নিজে চর্চা করবেন (সুমাইয়ার নিয়ম) */
   const heads=[...root.querySelectorAll("h2,h3")];
+  const ansMarks=[...root.querySelectorAll("p")].filter(p=>p.textContent.includes("উত্তর মিলিয়ে দেখুন"));
+  const isAnswer = span => ansMarks.some(m=>{
+    if(!(m.compareDocumentPosition(span)&Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+    const nextHead=heads.find(h=>m.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING);
+    return !nextHead || (span.compareDocumentPosition(nextHead)&Node.DOCUMENT_POSITION_FOLLOWING);
+  });
   const isPractice = span => {
+    if (isAnswer(span)) return false; /* উত্তর যাচাইয়ের জায়গায় শুনতে পারবেন */
     if (chapterNo === 14) return true;
     let last="";
     for (const h of heads){ if (h.compareDocumentPosition(span) & Node.DOCUMENT_POSITION_FOLLOWING) last=h.textContent; else break; }
