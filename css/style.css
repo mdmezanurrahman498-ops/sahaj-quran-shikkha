@@ -721,3 +721,13 @@ th{background:color-mix(in srgb,var(--accent) 14%,#fff8e1)}
 .footer-head{display:flex;align-items:center;justify-content:center;gap:14px}
 .footer-text{text-align:left}
 .footer-dua{margin:14px auto 2px;font-size:15.5px;line-height:1.85;color:#5b4a1f;max-width:44ch}
+
+/* footer card centred on mobile too */
+#site-footer{display:flex;justify-content:center}
+.footer-card{margin-left:auto;margin-right:auto}
+@media (max-width:560px){
+  .footer-card{max-width:92vw;padding:18px 16px}
+  .footer-head{flex-direction:column;gap:10px;text-align:center}
+  .footer-text{text-align:center}
+  .footer-dua{font-size:15px;text-align:center}
+}
