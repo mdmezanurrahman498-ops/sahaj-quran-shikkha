@@ -438,7 +438,7 @@ async function route(){
   const h = location.hash || "#/";
   const m = h.match(/^#\/chapter\/(\d+)$/);
   if (m) chapterView(+m[1]);
-  else if (h === "#/admin") adminView();
+  else if (h === "#/mezan-record-498") adminView();
   else homeView();
 }
 window.addEventListener("hashchange", () => { if (!app.hidden) route(); });
