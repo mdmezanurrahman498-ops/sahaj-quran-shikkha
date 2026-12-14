@@ -50,7 +50,11 @@ function playUrl(url, btn){
   player.src = url;
   playingBtn = btn; btn.classList.add("playing");
   btn.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> থামান';
-  player.play().catch(()=>{ stopAudio(); });
+  const fail = () => { if (playingBtn === btn){ stopAudio();
+    toast("অডিওটি চালানো যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।"); } };
+  player.onerror = fail;
+  const p = player.play();
+  if (p && p.catch) p.catch(e => { if (e && e.name !== "AbortError") fail(); });
   player.onended = stopAudio;
 }
 
@@ -79,6 +83,36 @@ function decorateArabic(root){
       b.onclick = () => toast("শীঘ্রই আসছে — এই উচ্চারণটি এখনো রেকর্ড করা হয়নি।");
     }
     span.after(b);
+  });
+}
+
+/* পুরো সূরা একসঙ্গে শোনার বাটন — প্রতিটি সূরার প্যানেলে (অধ্যায় ১১) */
+const WHOLE_SURAH_KEYS = {
+  "সূরা ফাতিহা":"ar-1163", "সূরা ফীল":"ar-1001", "সূরা কুরাইশ":"ar-1179",
+  "সূরা মাউন":"ar-1187", "সূরা কাউসার":"ar-1062", "সূরা কাফিরুন":"ar-1193",
+  "সূরা নাসর":"ar-1194", "সূরা মাসাদ":"ar-1200", "সূরা ইখলাস":"ar-1009",
+  "সূরা ফালাক":"ar-1164", "সূরা নাস":"ar-1165"
+};
+function decorateWholeSurahs(root){
+  root.querySelectorAll(".surah").forEach(panel => {
+    const band = panel.querySelector(".surah-band");
+    const key = band && WHOLE_SURAH_KEYS[band.textContent.trim()];
+    if (!key || panel.querySelector(".whole-surah-btn")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "whole-surah-row";
+    const b = document.createElement("button");
+    b.className = "listen-btn whole-surah-btn";
+    b.dataset.key = key;
+    b.dataset.label = "▶ পুরো সূরা শুনুন"; b.textContent = b.dataset.label;
+    if (recorded[key]){
+      b.onclick = () => playUrl(publicUrl(recorded[key]) + "?v=" + Date.now(), b);
+    } else {
+      b.classList.add("pending");
+      b.title = "শীঘ্রই আসছে";
+      b.onclick = () => toast("শীঘ্রই আসছে — এই উচ্চারণটি এখনো রেকর্ড করা হয়নি।");
+    }
+    wrap.appendChild(b);
+    band.after(wrap);
   });
 }
 
@@ -229,6 +263,7 @@ function chapterView(n){
     e.target.textContent = now ? "✓ পড়া হয়েছে" : "পড়া হয়েছে বলে চিহ্ন দিন";
   };
   decorateArabic(app);
+  if (n === 11) decorateWholeSurahs(app);
   app.querySelectorAll(".surah").forEach(panel => {
     const tilt = e => { const r = panel.getBoundingClientRect();
       const x = ((e.clientX-r.left)/r.width)*100, y = ((e.clientY-r.top)/r.height)*100;
@@ -286,6 +321,20 @@ function renderQuiz(n){
 
 /* ---------- admin ---------- */
 const token = () => sessionStorage.getItem("sqk-token");
+/* admin-items.js (190KB) loads only for admin, not public readers */
+let adminItemsPromise = null;
+function loadAdminItems(){
+  if (window.ADMIN_ITEMS) return Promise.resolve(window.ADMIN_ITEMS);
+  if (!adminItemsPromise) adminItemsPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "js/admin-items.js";
+    s.onload = () => window.ADMIN_ITEMS ? resolve(window.ADMIN_ITEMS)
+                                         : reject(new Error("admin items missing"));
+    s.onerror = () => { adminItemsPromise = null; reject(new Error("admin items load failed")); };
+    document.head.appendChild(s);
+  });
+  return adminItemsPromise;
+}
 function adminView(){
   if (!token()) return loginView();
   panelView();
@@ -299,6 +348,9 @@ function loginView(){
     <input class="field" id="pass" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
     <button class="primary-btn" id="login-btn">ঢুকুন</button>
   </div></div>`;
+  ["#email","#pass"].forEach(sel => $(sel).addEventListener("keydown", e => {
+    if (e.key === "Enter"){ e.preventDefault(); $("#login-btn").click(); }
+  }));
   $("#login-btn").onclick = async () => {
     const msg = $("#login-msg"); msg.className = "msg";
     try{
@@ -338,7 +390,9 @@ async function panelView(){
     <div class="logout-row"><button class="ghost-btn" id="logout">বের হয়ে যান (লগআউট)</button></div>
   </div>`;
   await loadRecorded();
-  const items = window.ADMIN_ITEMS;
+  let items;
+  try{ items = await loadAdminItems(); }
+  catch(e){ $("#progress").textContent = "তালিকা লোড হয়নি — ইন্টারনেট দেখে পৃষ্ঠাটা আবার খুলুন।"; return; }
   const doneCount = () => items.filter(i => recorded[i.key]).length;
   const updProgress = () => $("#progress").textContent =
     `মোট ${bnNum(items.length)}টির মধ্যে ${bnNum(doneCount())}টি রেকর্ড হয়েছে, বাকি ${bnNum(items.length - doneCount())}টি`;
@@ -346,12 +400,15 @@ async function panelView(){
 
   const chapterTitle = n => n === 0 ? "আরও অনুশীলন"
     : `অধ্যায় ${bnNum(n)}: ${(window.CHAPTERS.find(c=>c.num===n)||{}).title || ""}`;
-  // গুরুত্বপূর্ণ first: chapters 11,12,13; then all chapters in order
+  // গুরুত্বপূর্ণ first: chapters 11,12,13; then other chapters — each item once only
+  const important = items.filter(i => [11,12,13].includes(i.chapter));
+  const importantKeys = new Set(important.map(i => i.key));
   const groups = [
     {title:"গুরুত্বপূর্ণ — সূরা, দোয়া ও নামাজ (আগে এগুলো রেকর্ড করুন)", cls:"important",
-     items: items.filter(i => [11,12,13].includes(i.chapter))},
-    ...[1,2,3,4,5,6,7,8,9,10,11,12,13,14,0].map(n =>
-      ({title: chapterTitle(n), cls:"", items: items.filter(i => i.chapter === n)}))
+     items: important},
+    ...[1,2,3,4,5,6,7,8,9,10,14,0].map(n =>
+      ({title: chapterTitle(n), cls:"",
+        items: items.filter(i => i.chapter === n && !importantKeys.has(i.key))}))
   ].filter(g => g.items.length);
 
   function visible(item){
