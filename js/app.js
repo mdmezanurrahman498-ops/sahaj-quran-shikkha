@@ -177,7 +177,7 @@ function homeView(){
   app.style.removeProperty("--accent"); app.style.removeProperty("--accent2");
   const read = readSet();
   app.innerHTML = `
-    <section class="intro"><span class="hero-orb orb1" aria-hidden="true">۞</span><span class="hero-orb orb2" aria-hidden="true">✦</span><span class="hero-ring" aria-hidden="true"></span>
+    <section class="intro"><img src="images/logo.svg" alt="" class="hero-logo" aria-hidden="true"><span class="hero-orb orb2" aria-hidden="true">✦</span><span class="hero-ring" aria-hidden="true"></span>
       <h2>এই বইয়ে যা যা শিখতে পারবেন</h2>
       <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ১১টি ছোট সূরা (ফাতিহা ও ফীল থেকে নাস), প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
       <p>আরবি লেখার পাশে শোনার বাটন থাকলে চাপ দিলেই শুদ্ধ উচ্চারণ শুনতে পাবেন। প্রতিটি অধ্যায়ের শেষে ছোট্ট খেলা আর কুইজ আছে — খেলতে খেলতে শেখা যাবে, নিজেকে যাচাইও করা যাবে।</p>
