@@ -169,9 +169,20 @@ function toggleRead(n){
 
 /* ---------- views ---------- */
 /* harmonious jewel-tone pairs — every chapter its own colour */
-const COLORS = [["#0b5a43","#073d2c","#e8f4ee"],["#1d3a6e","#12264a","#e9eef9"],
-                ["#7a1f2b","#54121d","#f9eaec"],["#4b256e","#33184d","#f0e9f8"],
-                ["#8a5d06","#5f3f04","#fbf2dc"],["#0e6655","#08453a","#e6f3f0"]];
+const COLORS = [["#0b5a43","#073d2c","#e8f4ee"],   /* ১ সবুজ */
+                ["#0e6b6b","#084a4a","#e4f3f2"],   /* ২ টিল */
+                ["#1d3a6e","#12264a","#e9eef9"],   /* ৩ নেভি */
+                ["#353b8f","#23265f","#ebecfa"],   /* ৪ ইনডিগো */
+                ["#5b2a86","#3d1c5c","#f2eaf9"],   /* ৫ বেগুনি */
+                ["#7a1f2b","#54121d","#f9eaec"],   /* ৬ মেরুন */
+                ["#a62b5e","#721c40","#fceaf2"],   /* ৭ গোলাপি */
+                ["#96690a","#664705","#fbf2dc"],   /* ৮ সোনালি-অ্যাম্বার */
+                ["#5c6b1e","#3f4a12","#f1f4e0"],   /* ৯ জলপাই */
+                ["#0a7d8c","#075662","#e3f4f6"],   /* ১০ ফিরোজা */
+                ["#6d1f5c","#4a143d","#f7e8f3"],   /* ১১ প্লাম */
+                ["#a34a1c","#6f3010","#faeee5"],   /* ১২ মরচে-কমলা */
+                ["#3d5a80","#293d57","#eaf0f7"],   /* ১৩ স্লেট-নীল */
+                ["#12805c","#0b573e","#e6f5ec"]];  /* ১৪ পান্না */
 
 function homeView(){
   app.style.removeProperty("--accent"); app.style.removeProperty("--accent2");
@@ -200,7 +211,7 @@ function homeView(){
       const x = ((e.clientX - r.left) / r.width) * 100;
       const y = ((e.clientY - r.top) / r.height) * 100;
       card.style.transform =
-        `perspective(900px) rotateX(${((50-y)/9).toFixed(2)}deg) rotateY(${((x-50)/9).toFixed(2)}deg) translateY(-6px) scale(1.02)`;
+        `perspective(900px) rotateX(${((50-y)/13).toFixed(2)}deg) rotateY(${((x-50)/13).toFixed(2)}deg) translateY(-5px) scale(1.015)`;
       card.classList.add("tilting");
     };
     const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
