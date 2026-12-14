@@ -198,29 +198,34 @@ function homeView(){
     <div class="search-results" id="search-results"></div>
     <div class="cards">
       ${window.CHAPTERS.map((c,idx) => `
-        <a class="card" href="#/chapter/${c.num}" style="--c:${COLORS[(c.num-1)%COLORS.length][0]};--c2:${COLORS[(c.num-1)%COLORS.length][1]};--tint:${COLORS[(c.num-1)%COLORS.length][2]};animation-delay:${(idx*0.055).toFixed(2)}s">
+        <a class="card" href="#/chapter/${c.num}" style="--c:${COLORS[(c.num-1)%COLORS.length][0]};--c2:${COLORS[(c.num-1)%COLORS.length][1]};--tint:${COLORS[(c.num-1)%COLORS.length][2]};animation-delay:${(idx*0.04).toFixed(2)}s">
           <span class="num-ring"><span class="ring ring-out" aria-hidden="true"></span><span class="ring ring-in" aria-hidden="true"></span><span class="num-inner">${c.numBn}</span></span>
           <span class="card-title">${c.title}</span>
           ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
         </a>`).join("")}
     </div>`;
-  /* 3D tilt + light follow on chapter cards (mouse + touch) */
-  app.querySelectorAll(".card").forEach(card => {
-    const tilt = e => {
-      const r = card.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * 100;
-      const y = ((e.clientY - r.top) / r.height) * 100;
-      card.style.transform =
-        `perspective(900px) rotateX(${((50-y)/13).toFixed(2)}deg) rotateY(${((x-50)/13).toFixed(2)}deg) translateY(-5px) scale(1.015)`;
-      card.classList.add("tilting");
-    };
-    const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
-    card.addEventListener("pointermove", tilt);
-    card.addEventListener("pointerdown", tilt);
-    card.addEventListener("pointerleave", untilt);
-    card.addEventListener("pointerup", untilt);
-    card.addEventListener("pointercancel", untilt);
-  });
+  /* very slight 3D tilt on chapter cards — fine-pointer hover only,
+     never on touch, never while pressed (reading must stay easy) */
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    app.querySelectorAll(".card").forEach(card => {
+      const tilt = e => {
+        if (e.pointerType === "touch" || e.buttons) return;
+        const r = card.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * 100;
+        const y = ((e.clientY - r.top) / r.height) * 100;
+        card.style.transform =
+          `perspective(1000px) rotateX(${((50-y)/50*3).toFixed(2)}deg) rotateY(${((x-50)/50*3).toFixed(2)}deg) translateY(-3px)`;
+        card.classList.add("tilting");
+      };
+      const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
+      card.addEventListener("pointermove", tilt);
+      card.addEventListener("pointerdown", untilt);
+      card.addEventListener("pointerleave", untilt);
+      card.addEventListener("pointerup", untilt);
+      card.addEventListener("pointercancel", untilt);
+    });
+  }
   const ib = $("#intro-listen"); ib.dataset.label = "▶ পরিচিতি শুনুন";
   ib.onclick = () => playUrl("audio/intro.mp3", ib);
   const input = $("#search"), out = $("#search-results");
@@ -250,7 +255,7 @@ function mkEl(tag, cls){
 }
 let cardSeq = 0;
 function stagger(e){
-  e.style.animationDelay = ((cardSeq++ % 10) * 0.045).toFixed(3) + "s";
+  e.style.animationDelay = ((cardSeq++ % 8) * 0.03).toFixed(3) + "s";
   return e;
 }
 
@@ -519,24 +524,35 @@ function cardifyChapter(reading, n){
   reading.classList.add("cardified");
 }
 
-/* gentle 3D tilt on topic/mini cards (delegated, mouse + touch) */
+/* very slight 3D tilt on SMALL mini-cards only (delegated).
+   Large/topic/sub/dua/waqt/text/practice/step/surah cards never tilt —
+   they stay still so the text is always easy to read. Fine-pointer
+   hover only: no tilt on touch, none while pressed. Max 2 degrees. */
 function bindCardTilt(reading){
-  if (!reading || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!reading ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let current = null;
   const reset = () => { if (current){ current.style.transform = ""; current.classList.remove("tilting"); current = null; } };
   reading.addEventListener("pointermove", e => {
-    const card = e.target.closest(".mini-card,.topic-card");
-    if (!card || card.classList.contains("surah")){ reset(); return; }
+    if (e.pointerType === "touch" || e.buttons){ reset(); return; }
+    const card = e.target.closest(".mini-card.item-card");
+    if (!card || card.closest(".dua-card,.waqt-card,.text-card,.practice-card,.exercise-card,.step-card,.surah") ||
+        card.classList.contains("dua-card") || card.classList.contains("waqt-card") ||
+        card.classList.contains("text-card") || card.classList.contains("practice-card") ||
+        card.classList.contains("exercise-card") || card.classList.contains("step-card")){
+      reset(); return;
+    }
     if (current && current !== card) reset();
     current = card;
     const r = card.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * 100;
     const y = ((e.clientY - r.top) / r.height) * 100;
-    const amp = card.classList.contains("topic-card") ? 1.6 : 3.2;
     card.style.transform =
-      `perspective(1000px) rotateX(${((50-y)/50*amp).toFixed(2)}deg) rotateY(${((x-50)/50*amp).toFixed(2)}deg) translateY(-3px)`;
+      `perspective(1000px) rotateX(${((50-y)/50*2).toFixed(2)}deg) rotateY(${((x-50)/50*2).toFixed(2)}deg) translateY(-2px)`;
     card.classList.add("tilting");
   });
+  reading.addEventListener("pointerdown", reset);
   reading.addEventListener("pointerleave", reset);
   reading.addEventListener("pointerup", reset);
   reading.addEventListener("pointercancel", reset);
@@ -581,16 +597,7 @@ function chapterView(n){
   bindCardTilt(app.querySelector(".reading"));
   decorateArabic(app);
   if (n === 11) decorateWholeSurahs(app);
-  app.querySelectorAll(".surah").forEach(panel => {
-    const tilt = e => { const r = panel.getBoundingClientRect();
-      const x = ((e.clientX-r.left)/r.width)*100, y = ((e.clientY-r.top)/r.height)*100;
-      panel.style.transform = `perspective(1100px) rotateX(${((50-y)/26).toFixed(2)}deg) rotateY(${((x-50)/26).toFixed(2)}deg) translateY(-2px)`; };
-    const untilt = () => { panel.style.transform = ""; };
-    panel.addEventListener("pointermove", tilt);
-    panel.addEventListener("pointerleave", untilt);
-    panel.addEventListener("pointerup", untilt);
-    panel.addEventListener("pointercancel", untilt);
-  });
+  /* surah panels stay perfectly still — only a soft shadow on hover (CSS) */
   renderQuiz(n);
   window.scrollTo(0,0);
 }
