@@ -491,3 +491,110 @@ td.ar-cell{font-size:1.25em}
     transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* ============================================================
+   সরল ও পরিপাটি সাজ — simple, clean, tidy (user feedback)
+   Cards/text simple yet neatly arranged; rotating circle kept.
+   ============================================================ */
+
+/* page: plain calm background, no busy pattern */
+body{background:linear-gradient(180deg,#fffaf0,#fdf6e3 55%,#fffaf0)}
+#topbar{background:linear-gradient(90deg,#0a4a38,#0e6b4f);border-bottom:1px solid rgba(230,198,92,.55);
+  box-shadow:0 2px 10px rgba(4,36,26,.18)}
+#topbar .brand::before{animation:none;text-shadow:none}
+#site-footer{background:#fdf6e3;border-top:1px solid #ecdcb2}
+.footer-photo{animation:none;box-shadow:0 4px 12px rgba(90,70,20,.18)}
+
+/* cover: keep 3D book, particles subtler */
+.particles i{opacity:0}
+@keyframes rise{0%{transform:translateY(0) translateX(0) scale(.7);opacity:0}
+  12%{opacity:.5}55%{opacity:.35}100%{transform:translateY(-108vh) translateX(38px) scale(1.15);opacity:0}}
+.book-glow{opacity:.6;filter:blur(30px)}
+
+/* hero/intro: simple tidy card, centred */
+.intro{background:linear-gradient(160deg,#0e6b4f,#0a4a38);border:1px solid rgba(230,198,92,.45);
+  border-radius:18px;padding:28px 24px;box-shadow:0 10px 26px rgba(6,54,38,.22)}
+.intro::after,.hero-orb,.hero-ring{display:none}
+.intro h2{background:none;-webkit-text-fill-color:#f6e27a;color:#f6e27a;filter:none}
+.intro p{color:#fdf6dd;text-align:center}
+
+/* search: simple */
+.search-box{border:1.5px solid #e7d9b0;box-shadow:0 3px 10px rgba(90,70,20,.06);background:#fff}
+.search-box:focus{box-shadow:0 0 0 3px rgba(230,198,92,.25)}
+.search-results a{border:1px solid #eee0bb;box-shadow:0 3px 10px rgba(90,70,20,.06)}
+
+/* chapter cards: simple, clean, tidy */
+.cards{gap:16px}
+.card{background:linear-gradient(180deg,#ffffff,#fffdf6);border:1px solid #e7d9b0;border-radius:16px;
+  padding:16px;min-height:84px;gap:14px;box-shadow:0 4px 14px rgba(90,70,20,.08)}
+.card::before{display:none}
+.card:hover,.card.tilting{border-color:var(--gold2);box-shadow:0 10px 24px rgba(90,70,20,.14)}
+.card .card-title{transform:none;font-size:1.05em;color:var(--ink)}
+.card .done{transform:none;text-shadow:none}
+/* rotating circle number badge — kept, calmer */
+.num-ring{width:56px;height:56px;transform:none;animation:none;filter:none}
+.num-ring::before{animation:ringSpin 5.5s linear infinite;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.num-ring::after{inset:6px;border:1.5px dashed rgba(201,162,39,.55);animation:ringSpinRev 10s linear infinite}
+.num-inner{width:40px;height:40px;font-size:19px;background:var(--c,#0e6b4f);
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.22);text-shadow:none}
+.card:hover .num-ring::before,.card.tilting .num-ring::before{animation-duration:2.2s}
+
+/* chapter head: subtler medallion, solid title */
+.ch-medallion{width:58px;height:58px;animation:none;filter:drop-shadow(0 6px 10px rgba(90,70,20,.25))}
+.ch-medallion::before{animation:ringSpin 7s linear infinite}
+.ch-medallion span{font-size:27px;animation:none;text-shadow:0 0 8px rgba(246,226,122,.7)}
+.chapter-head h1{background:none;-webkit-text-fill-color:var(--green);color:var(--green)}
+.chapter-head .ch-no{box-shadow:0 3px 9px rgba(160,120,20,.16)}
+.chapter-head::after{letter-spacing:6px;font-size:12px;color:#c9a227}
+
+/* reading/text card: simple clean white, tidy centred text */
+.reading{background:#fffdf8;border:1px solid #ecdcb2;border-radius:18px;
+  box-shadow:0 8px 24px rgba(90,70,20,.09);padding:30px clamp(18px,4.5vw,44px)}
+.reading::before,.reading::after{display:none}
+.reading h2{color:var(--green)}
+.reading h2::after{width:64px;height:2px;background:var(--gold2)}
+.reading p,.reading li{text-align:center;line-height:1.95}
+.tbl-wrap{box-shadow:none;border:1px solid #eee0bb}
+th{background:#f9efce}
+.ar-line{text-shadow:none}
+
+/* surah panel: mushaf frame kept, clean */
+.surah{background:#fffdf6;border:3px double var(--gold);outline:1px solid #e7d9b0;
+  box-shadow:0 8px 22px rgba(90,70,20,.12)}
+.surah:hover{box-shadow:0 12px 28px rgba(90,70,20,.16)}
+.surah::before,.surah::after{text-shadow:none}
+.surah-band{background:linear-gradient(90deg,#0a4a38,#0e6b4f 50%,#0a4a38);box-shadow:none;text-shadow:none}
+.surah-band::before,.surah-band::after{animation:none;text-shadow:none;font-size:18px}
+
+/* quiz: simple clean card */
+.quiz{background:#fffdf8;border:1.5px solid #e7d9b0;box-shadow:0 8px 24px rgba(90,70,20,.09)}
+.quiz .opt{background:#fff;box-shadow:0 3px 9px rgba(90,70,20,.07)}
+.quiz .opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 16px rgba(90,70,20,.12)}
+.quiz .opt:active:not(:disabled){transform:translateY(1px);box-shadow:0 2px 6px rgba(90,70,20,.08)}
+.quiz .score{background:none;-webkit-text-fill-color:var(--green2);color:var(--green2)}
+
+/* buttons: gentler depth */
+.listen-btn{box-shadow:0 3px 0 #8a6d10,0 7px 14px rgba(160,120,20,.26),inset 0 1px 0 rgba(255,255,255,.75)}
+.listen-btn:hover{transform:translateY(-2px);box-shadow:0 5px 0 #8a6d10,0 11px 20px rgba(160,120,20,.32)}
+.listen-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #8a6d10,0 4px 9px rgba(160,120,20,.25)}
+.listen-btn.pending{box-shadow:0 2px 0 #e3d3a8,0 5px 11px rgba(160,120,20,.12)}
+.listen-btn.playing{box-shadow:0 3px 0 #04241a,0 9px 18px rgba(11,79,58,.35),0 0 0 3px rgba(18,128,95,.16)}
+.ch-nav a,.mark-btn,.ghost-btn{background:#fff;box-shadow:0 3px 0 #e3d3a8,0 7px 15px rgba(90,70,20,.1)}
+.next-lesson{box-shadow:0 4px 0 #8a6d10,0 11px 24px rgba(160,120,20,.32);animation:none}
+.admin-card,.item{background:#fffdf8;box-shadow:0 6px 18px rgba(90,70,20,.09)}
+.group-title{background:linear-gradient(90deg,#0a4a38,#0e6b4f);box-shadow:0 5px 14px rgba(6,54,38,.2)}
+.group-title.important{background:linear-gradient(90deg,#a8841a,#c9a227)}
+
+@media(max-width:520px){
+  .num-ring{width:52px;height:52px}.num-inner{width:37px;height:37px;font-size:17px}
+  .card{padding:14px;min-height:78px;gap:12px}
+  .intro{padding:24px 18px}.reading{padding:24px 16px}
+  .ch-medallion{width:52px;height:52px}.ch-medallion span{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
+    transition-duration:.001s!important}
+  html{scroll-behavior:auto}
+}
