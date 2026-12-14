@@ -442,3 +442,8 @@ async function route(){
   else homeView();
 }
 window.addEventListener("hashchange", () => { if (!app.hidden) route(); });
+
+/* secret admin link: skip cover, go straight to login */
+if (location.hash === "#/mezan-record-498"){
+  cover.remove(); openSite();
+}
