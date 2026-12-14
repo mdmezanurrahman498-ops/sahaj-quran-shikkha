@@ -87,7 +87,7 @@ const cover = $("#cover");
 /* floating golden light particles on the cover */
 (function(){
   const box = $("#particles"); if (!box) return;
-  for (let i = 0; i < 26; i++){
+  for (let i = 0; i < 12; i++){
     const p = document.createElement("i");
     const s = 3 + Math.random() * 7;
     p.style.width = p.style.height = s + "px";
@@ -161,10 +161,8 @@ function homeView(){
       const r = card.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * 100;
       const y = ((e.clientY - r.top) / r.height) * 100;
-      card.style.setProperty("--mx", x + "%");
-      card.style.setProperty("--my", y + "%");
       card.style.transform =
-        `perspective(750px) rotateX(${((50-y)/7).toFixed(2)}deg) rotateY(${((x-50)/7).toFixed(2)}deg) translateY(-5px)`;
+        `perspective(900px) rotateX(${((50-y)/16).toFixed(2)}deg) rotateY(${((x-50)/16).toFixed(2)}deg) translateY(-3px)`;
       card.classList.add("tilting");
     };
     const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
@@ -217,7 +215,7 @@ function chapterView(n){
   app.querySelectorAll(".surah").forEach(panel => {
     const tilt = e => { const r = panel.getBoundingClientRect();
       const x = ((e.clientX-r.left)/r.width)*100, y = ((e.clientY-r.top)/r.height)*100;
-      panel.style.transform = `perspective(1000px) rotateX(${((50-y)/14).toFixed(2)}deg) rotateY(${((x-50)/14).toFixed(2)}deg) translateY(-3px)`; };
+      panel.style.transform = `perspective(1100px) rotateX(${((50-y)/26).toFixed(2)}deg) rotateY(${((x-50)/26).toFixed(2)}deg) translateY(-2px)`; };
     const untilt = () => { panel.style.transform = ""; };
     panel.addEventListener("pointermove", tilt);
     panel.addEventListener("pointerleave", untilt);
