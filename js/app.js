@@ -113,9 +113,10 @@ function openSite(){
   route();
 }
 $("#open-book").onclick = () => {
+  if (cover.classList.contains("opening")) return;
   cover.classList.add("opening");
   setTimeout(() => { cover.classList.add("gone"); openSite(); window.scrollTo(0,0);
-    setTimeout(()=>cover.remove(), 850); }, 1280);
+    setTimeout(()=>cover.remove(), 700); }, 1020);
 };
 
 /* ---------- font size ---------- */
@@ -133,15 +134,19 @@ function toggleRead(n){
 }
 
 /* ---------- views ---------- */
-const COLORS = ["#0e6b4f","#b07d10","#7d3c98","#1a5276","#922b21","#117a65","#935116",
-                "#4d5656","#6c3483","#154360","#7e5109","#145a32","#873600","#512e5f"];
+/* harmonious jewel-tone pairs — every chapter its own colour */
+const COLORS = [["#0e7a5f","#0a4a38"],["#c9930a","#8a5d06"],["#8e44ad","#5b2c6f"],["#2471a3","#154360"],
+                ["#c0392b","#7b241c"],["#148f77","#0e6655"],["#ca6f1e","#935116"],["#2e86c1","#1a5276"],
+                ["#a9328f","#6c1f5e"],["#1e8449","#145a32"],["#b7950b","#7e5109"],["#117a8b","#0b4f5c"],
+                ["#935116","#6e3b0e"],["#6c3483","#4a235a"]];
 
 function homeView(){
+  app.style.removeProperty("--accent"); app.style.removeProperty("--accent2");
   const read = readSet();
   app.innerHTML = `
     <section class="intro"><span class="hero-orb orb1" aria-hidden="true">۞</span><span class="hero-orb orb2" aria-hidden="true">✦</span><span class="hero-ring" aria-hidden="true"></span>
       <h2>এই বইয়ে যা যা শিখতে পারবেন</h2>
-      <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ছোট সূরা, প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
+      <p>একদম হরফ চেনা থেকে শুরু করে যবর-যের-পেশ, তানউইন, জযম, তাশদীদ, মাদ আর তাজবিদের নিয়ম ধরে ধাপে ধাপে আরবি রিডিং পড়তে শেখা — তারপর ১১টি ছোট সূরা (ফাতিহা ও ফীল থেকে নাস), প্রতিদিনের মাসনুন দোয়া ও দরুদ, আর অজুসহ পুরো নামাজ শিক্ষা।</p>
       <p>আরবি লেখার পাশে শোনার বাটন থাকলে চাপ দিলেই শুদ্ধ উচ্চারণ শুনতে পাবেন। প্রতিটি অধ্যায়ের শেষে ছোট্ট খেলা আর কুইজ আছে — খেলতে খেলতে শেখা যাবে, নিজেকে যাচাইও করা যাবে।</p>
       <div class="listen-row"><button class="listen-btn" id="intro-listen">▶ পরিচিতি শুনুন</button></div>
     </section>
@@ -149,8 +154,8 @@ function homeView(){
     <div class="search-results" id="search-results"></div>
     <div class="cards">
       ${window.CHAPTERS.map((c,idx) => `
-        <a class="card" href="#/chapter/${c.num}" style="animation-delay:${(idx*0.055).toFixed(2)}s">
-          <span class="num-ring" style="--c:${COLORS[(c.num-1)%COLORS.length]};animation-delay:${(idx*0.22).toFixed(2)}s"><span class="num-inner">${c.numBn}</span></span>
+        <a class="card" href="#/chapter/${c.num}" style="--c:${COLORS[(c.num-1)%COLORS.length][0]};--c2:${COLORS[(c.num-1)%COLORS.length][1]};animation-delay:${(idx*0.055).toFixed(2)}s">
+          <span class="num-ring" style="animation-delay:${(idx*0.22).toFixed(2)}s"><span class="num-inner">${c.numBn}</span></span>
           <span class="card-title">${c.title}</span>
           ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
         </a>`).join("")}
@@ -162,7 +167,7 @@ function homeView(){
       const x = ((e.clientX - r.left) / r.width) * 100;
       const y = ((e.clientY - r.top) / r.height) * 100;
       card.style.transform =
-        `perspective(900px) rotateX(${((50-y)/16).toFixed(2)}deg) rotateY(${((x-50)/16).toFixed(2)}deg) translateY(-3px)`;
+        `perspective(900px) rotateX(${((50-y)/9).toFixed(2)}deg) rotateY(${((x-50)/9).toFixed(2)}deg) translateY(-6px) scale(1.02)`;
       card.classList.add("tilting");
     };
     const untilt = () => { card.style.transform = ""; card.classList.remove("tilting"); };
@@ -193,6 +198,9 @@ function chapterView(n){
   const c = window.CHAPTERS.find(x => x.num === n);
   if (!c){ location.hash = "#/"; return; }
   const read = readSet().has(n);
+  const [acc, acc2] = COLORS[(n-1) % COLORS.length];
+  app.style.setProperty("--accent", acc);
+  app.style.setProperty("--accent2", acc2);
   app.innerHTML = `
     <div class="chapter-head"><div class="ch-medallion" aria-hidden="true"><span>۞</span></div><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
     ${n <= 6 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
