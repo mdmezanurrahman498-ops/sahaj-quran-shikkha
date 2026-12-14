@@ -50,7 +50,11 @@ async function loadRecorded(){
   recordedLoaded = true;
 }
 const publicUrl = path => `${SUPABASE_URL}/storage/v1/object/public/quran-audio/${path}`;
-const recordedUrl = key => publicUrl(recorded[key].p) + "?v=" + recorded[key].v;
+/* পুরোনো .webm রেকর্ডিং আইফোনের Safari-তে বাজে না — সেগুলোর mp3 কপি সাইটে রাখা */
+const WEBM_MP3 = {"ar-1107":1,"ar-1109":1,"ar-1110":1};
+const recordedUrl = key => (recorded[key].p.endsWith(".webm") && WEBM_MP3[key])
+  ? `audio/recorded/${key}.mp3?v=` + recorded[key].v
+  : publicUrl(recorded[key].p) + "?v=" + recorded[key].v;
 
 /* ---------- single audio player ---------- */
 const player = new Audio();
@@ -818,7 +822,29 @@ function panelMsg(text, ok){
   m.scrollIntoView({behavior:"smooth", block:"center"});
 }
 
+/* Safari .webm বাজায় না, তাই রেকর্ডিং সংরক্ষণের আগে WAV-তে বদলে নেওয়া হয় (সব ফোনে বাজে) */
+async function toWav(blob){
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+  const rate = 22050, len = Math.ceil(buf.duration * rate);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const mono = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + mono.length * 2));
+  const wstr = (o,t)=>{ for(let i=0;i<t.length;i++) out.setUint8(o+i,t.charCodeAt(i)); };
+  wstr(0,"RIFF"); out.setUint32(4,36+mono.length*2,true); wstr(8,"WAVEfmt ");
+  out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true);
+  out.setUint32(24,rate,true); out.setUint32(28,rate*2,true); out.setUint16(32,2,true);
+  out.setUint16(34,16,true); wstr(36,"data"); out.setUint32(40,mono.length*2,true);
+  for(let i=0;i<mono.length;i++){ const v=Math.max(-1,Math.min(1,mono[i]));
+    out.setInt16(44+i*2, v<0 ? v*0x8000 : v*0x7FFF, true); }
+  ctx.close();
+  return new Blob([out.buffer], {type:"audio/wav"});
+}
 async function saveAudio(key, blob, ext){
+  if (ext === "webm" || ext === "ogg"){
+    try{ blob = await toWav(blob); ext = "wav"; }catch(e){ /* বদলানো না গেলে মূলটাই */ }
+  }
   const path = `${key}.${ext}`;
   const up = await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`, {
     method:"POST",
