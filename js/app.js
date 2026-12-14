@@ -81,8 +81,17 @@ function toast(text){
   t.textContent = text; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
 }
-function decorateArabic(root){
+function decorateArabic(root, chapterNo){
+  /* অনুশীলন/যাচাই/কুইজের আরবিতে শোনার বাটন নয় — পাঠক নিজে চর্চা করবেন (সুমাইয়ার নিয়ম) */
+  const heads=[...root.querySelectorAll("h2,h3")];
+  const isPractice = span => {
+    if (chapterNo === 14) return true;
+    let last="";
+    for (const h of heads){ if (h.compareDocumentPosition(span) & Node.DOCUMENT_POSITION_FOLLOWING) last=h.textContent; else break; }
+    return /অনুশীলন|যাচাই|মূল্যায়ন|নিজে চেষ্টা/.test(last);
+  };
   root.querySelectorAll(".ar").forEach(span => {
+    if (isPractice(span)) return;
     const key = resolveKey(span.dataset.ar);
     const inLine = span.closest(".ar-line");
     const b = document.createElement("button");
@@ -613,7 +622,7 @@ function chapterView(n){
   };
   cardifyChapter(app.querySelector(".reading"), n);
   bindCardTilt(app.querySelector(".reading"));
-  decorateArabic(app);
+  decorateArabic(app, n);
   if (n === 11) decorateWholeSurahs(app);
   /* surah panels stay perfectly still — only a soft shadow on hover (CSS) */
   renderQuiz(n);
