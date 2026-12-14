@@ -135,10 +135,9 @@ function toggleRead(n){
 
 /* ---------- views ---------- */
 /* harmonious jewel-tone pairs — every chapter its own colour */
-const COLORS = [["#0e7a5f","#0a4a38"],["#c9930a","#8a5d06"],["#8e44ad","#5b2c6f"],["#2471a3","#154360"],
-                ["#c0392b","#7b241c"],["#148f77","#0e6655"],["#ca6f1e","#935116"],["#2e86c1","#1a5276"],
-                ["#a9328f","#6c1f5e"],["#1e8449","#145a32"],["#b7950b","#7e5109"],["#117a8b","#0b4f5c"],
-                ["#935116","#6e3b0e"],["#6c3483","#4a235a"]];
+const COLORS = [["#0b5a43","#073d2c","#e8f4ee"],["#1d3a6e","#12264a","#e9eef9"],
+                ["#7a1f2b","#54121d","#f9eaec"],["#4b256e","#33184d","#f0e9f8"],
+                ["#8a5d06","#5f3f04","#fbf2dc"],["#0e6655","#08453a","#e6f3f0"]];
 
 function homeView(){
   app.style.removeProperty("--accent"); app.style.removeProperty("--accent2");
@@ -154,8 +153,8 @@ function homeView(){
     <div class="search-results" id="search-results"></div>
     <div class="cards">
       ${window.CHAPTERS.map((c,idx) => `
-        <a class="card" href="#/chapter/${c.num}" style="--c:${COLORS[(c.num-1)%COLORS.length][0]};--c2:${COLORS[(c.num-1)%COLORS.length][1]};animation-delay:${(idx*0.055).toFixed(2)}s">
-          <span class="num-ring" style="animation-delay:${(idx*0.22).toFixed(2)}s"><span class="num-inner">${c.numBn}</span></span>
+        <a class="card" href="#/chapter/${c.num}" style="--c:${COLORS[(c.num-1)%COLORS.length][0]};--c2:${COLORS[(c.num-1)%COLORS.length][1]};--tint:${COLORS[(c.num-1)%COLORS.length][2]};animation-delay:${(idx*0.055).toFixed(2)}s">
+          <span class="num-ring"><span class="ring ring-out" aria-hidden="true"></span><span class="ring ring-in" aria-hidden="true"></span><span class="num-inner">${c.numBn}</span></span>
           <span class="card-title">${c.title}</span>
           ${read.has(c.num) ? '<span class="done" title="পড়া হয়েছে">✓</span>' : ""}
         </a>`).join("")}
@@ -198,12 +197,22 @@ function chapterView(n){
   const c = window.CHAPTERS.find(x => x.num === n);
   if (!c){ location.hash = "#/"; return; }
   const read = readSet().has(n);
-  const [acc, acc2] = COLORS[(n-1) % COLORS.length];
+  const [acc, acc2, tint] = COLORS[(n-1) % COLORS.length];
+  const sub = n === 11 ? "সূরা শেখা" : n === 12 ? "দোয়া শেখা" : n === 13 ? "নামাজ শেখা" : "পড়া শেখা";
   app.style.setProperty("--accent", acc);
   app.style.setProperty("--accent2", acc2);
+  app.style.setProperty("--tint", tint);
   app.innerHTML = `
-    <div class="chapter-head"><div class="ch-medallion" aria-hidden="true"><span>۞</span></div><div class="ch-no">অধ্যায় ${c.numBn}</div><h1>${c.title}</h1></div>
-    ${n <= 14 ? `<div class="narration-row"><button class="listen-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button></div>` : ""}
+    <div class="chapter-head">
+      <div class="ch-medallion" aria-hidden="true"><span class="ring ring-out"></span><span class="ring ring-in"></span><span class="medal-num">${c.numBn}</span></div>
+      <div class="ch-no">অধ্যায় ${c.numBn} · ${sub}</div>
+      <h1>${c.title}</h1>
+      <div class="orn-divider" aria-hidden="true"><span></span><i>۞</i><span></span></div>
+    </div>
+    <div class="narration-card">
+      <div class="narration-label">অধ্যায় ${c.numBn} · ${c.title}</div>
+      <button class="listen-btn narration-btn" id="ch-listen">▶ এই পাঠের পরিচিতি শুনুন</button>
+    </div>
     <article class="reading">${c.html}</article>
     <div id="quiz"></div>
     <div class="ch-nav">
@@ -243,12 +252,15 @@ function renderQuiz(n){
       const msg = score === qs.length ? "মাশাআল্লাহ! সবগুলোই ঠিক হয়েছে।"
                 : score >= 3 ? "ভালো হয়েছে! আরেকটু অনুশীলন করলেই পুরোপুরি পাকা হয়ে যাবে।"
                 : "কোনো সমস্যা নেই — পাঠটা আরেকবার পড়ে আবার খেলুন।";
+      const head = score === qs.length ? "মাশাআল্লাহ" : score >= 3 ? "ভালো হয়েছে" : "আবার চেষ্টা করুন";
       box.innerHTML = `<section class="quiz"><div class="result">
-        <h2>খেলা শেষ</h2><div class="score">${bnNum(score)}/${bnNum(qs.length)}</div>
+        <div class="result-top">খেলা শেষ</div>
+        <div class="score-circle" aria-hidden="true"><span class="ring ring-out"></span><span class="ring ring-in"></span><span class="score">${bnNum(score)}/${bnNum(qs.length)}</span></div>
+        <h2>${head}</h2>
         <p>${msg}</p>
-        ${n < 14 ? `<a class="next-lesson" href="#/chapter/${n+1}">পরের পাঠে যান →</a><br>` : ""}
-        <button class="ghost-btn" id="again">আবার খেলুন</button>
-        <a class="ghost-btn" href="#/" style="text-decoration:none">সব পাঠে ফিরে যান</a>
+        <button class="gold-pill" id="again">আবার খেলুন</button>
+        <a class="outline-pill" href="#/">সব পাঠে ফিরে যান</a>
+        ${n < 14 ? `<a class="next-lesson" href="#/chapter/${n+1}">পরের পাঠে যান →</a>` : ""}
       </div></section>`;
       $("#again").onclick = () => { i = 0; score = 0; show(); };
       return;
@@ -490,6 +502,14 @@ function bindItems(updProgress, render){
     };
   });
 }
+
+/* ---------- topbar search ---------- */
+$("#top-search").onclick = () => {
+  const go = () => { const inp = $("#search");
+    if (inp){ inp.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => inp.focus(), 350); } };
+  if ((location.hash || "#/") !== "#/"){ location.hash = "#/"; setTimeout(go, 450); }
+  else go();
+};
 
 /* ---------- router ---------- */
 async function route(){
