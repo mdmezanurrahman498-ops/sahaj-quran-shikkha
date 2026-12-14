@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b5d3b"/><stop offset="1" stop-color="#063d27"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d27c"/><stop offset=".5" stop-color="#c9962e"/><stop offset="1" stop-color="#f6e2a0"/></linearGradient>
+<style>
+.ring1{transform-origin:120px 120px;animation:spin 14s linear infinite}
+.ring2{transform-origin:120px 120px;animation:spinr 10s linear infinite}
+.star{transform-origin:120px 92px;animation:spin 24s linear infinite}
+.book{transform-origin:120px 150px;animation:float 4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinr{to{transform:rotate(-360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ring1,.ring2,.star,.book{animation:none}}
+</style>
+</defs>
+<circle cx="120" cy="120" r="112" fill="url(#g)"/>
+<circle cx="120" cy="120" r="104" fill="none" stroke="url(#gold)" stroke-width="3"/>
+<g class="ring1"><circle cx="120" cy="120" r="96" fill="none" stroke="#e9c766" stroke-width="3" stroke-dasharray="4 9" stroke-linecap="round"/></g>
+<g class="ring2"><circle cx="120" cy="120" r="87" fill="none" stroke="#e9c766" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round" opacity=".85"/></g>
+<g class="star">
+<path d="M120 52 L132 80 L160 68 L148 92 L176 92 L152 106 L168 128 L140 118 L132 146 L120 122 L108 146 L100 118 L72 128 L88 106 L64 92 L92 92 L80 68 L108 80 Z" fill="url(#gold)" opacity=".95"/>
+</g>
+<circle cx="120" cy="92" r="17" fill="#063d27" stroke="url(#gold)" stroke-width="2.5"/>
+<text x="120" y="101" text-anchor="middle" font-size="24" fill="#f2d27c" font-family="serif">۞</text>
+<g class="book">
+<path d="M120 138 C104 126 82 122 62 128 L62 182 C82 176 104 180 120 192 C136 180 158 176 178 182 L178 128 C158 122 136 126 120 138 Z" fill="#fff8e7" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>
+<path d="M120 138 L120 192" stroke="#c9962e" stroke-width="2.5"/>
+<path d="M74 142 C90 138 104 140 112 146 M74 156 C90 152 104 154 112 160 M74 170 C90 166 104 168 112 174" fill="none" stroke="#0b5d3b" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+<path d="M166 142 C150 138 136 140 128 146 M166 156 C150 152 136 154 128 160 M166 170 C150 166 136 168 128 174" fill="none" stroke="#0b5d3b" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+</g>
+</svg>
