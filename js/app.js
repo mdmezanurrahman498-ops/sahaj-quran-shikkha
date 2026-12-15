@@ -732,7 +732,7 @@ function loginView(){
   window.scrollTo(0,0);
 }
 
-let adminState = {filter:"all", query:"", limit:80};
+let adminState = {filter:"all", query:"", limit:80, chapter:0};
 async function panelView(){
   app.innerHTML = `<div class="admin-wrap">
     <div class="admin-card"><h2>ভয়েস রেকর্ডিং প্যানেল</h2>
@@ -746,6 +746,7 @@ async function panelView(){
         <button class="chip" data-f="missing">রেকর্ড বাকি</button>
         <button class="chip" data-f="done">রেকর্ড হয়েছে</button>
       </div>
+      <div class="chapter-jump" id="chapter-jump" aria-label="অধ্যায় বেছে নিন"></div>
     </div>
     <div id="items"></div>
     <div style="text-align:center"><button class="ghost-btn" id="more" hidden>আরো দেখুন</button></div>
@@ -760,36 +761,130 @@ async function panelView(){
     `মোট ${bnNum(items.length)}টির মধ্যে ${bnNum(doneCount())}টি রেকর্ড হয়েছে, বাকি ${bnNum(items.length - doneCount())}টি`;
   updProgress();
 
-  const chapterTitle = n => n === 0 ? "আরও অনুশীলন"
-    : `অধ্যায় ${bnNum(n)}: ${(window.CHAPTERS.find(c=>c.num===n)||{}).title || ""}`;
-  // গুরুত্বপূর্ণ first: chapters 11,12,13; then other chapters — each item once only
-  const important = items.filter(i => [11,12,13].includes(i.chapter));
-  const importantKeys = new Set(important.map(i => i.key));
-  const groups = [
-    {title:"গুরুত্বপূর্ণ — সূরা, দোয়া ও নামাজ (আগে এগুলো রেকর্ড করুন)", cls:"important",
-     items: important},
-    ...[1,2,3,4,5,6,7,8,9,10,14,0].map(n =>
-      ({title: chapterTitle(n), cls:"",
-        items: items.filter(i => i.chapter === n && !importantKeys.has(i.key))}))
-  ].filter(g => g.items.length);
+  const chapterTitle = n =>
+    `অধ্যায় ${bnNum(n)}: ${(window.CHAPTERS.find(c=>c.num===n)||{}).title || ""}`;
 
-  function visible(item){
+  /* অধ্যায়ভিত্তিক সাজানো — বইয়ের ক্রমে (অধ্যায় ১ থেকে ১৪)।
+     কোন আইটেম কোন অধ্যায়ে যাবে তা বইয়ের পৃষ্ঠা (data.js) থেকে নেওয়া হয়:
+     আগে অধ্যায় ১১ (সূরা), ১২ (দোয়া), ১৩ (নামাজ)-এর আইটেম সেই অধ্যায়েই
+     রাখা হয়, তারপর বাকি অধ্যায়গুলো বইয়ের ক্রমে। আইটেমের key বা আরবি
+     লেখা বদলানো হয় না — শুধু সাজানো আর লেবেল। */
+  const byKey = {};
+  items.forEach(i => byKey[i.key] = i);
+  const claimed = new Set();
+  const entriesOf = {};   // chapter num -> [{item, label, whole, sub}]
+  const claim = (n, item, label, sub) => {
+    if (!item || claimed.has(item.key)) return false;
+    claimed.add(item.key);
+    (entriesOf[n] = entriesOf[n] || []).push({item, label, sub});
+    return true;
+  };
+  const chapterHtml = n => (window.CHAPTERS.find(c => c.num === n) || {}).html || "";
+  const arKeysIn = html => [...html.matchAll(/data-ar="([^"]*)"/g)]
+    .map(m => resolveKey(m[1])).filter(Boolean);
+
+  /* অধ্যায় ১১: সূরা অনুযায়ী — প্রথমে পুরো সূরা, তারপর আয়াত ১, ২, ৩… */
+  for (const m of chapterHtml(11).matchAll(
+      /<section class="surah"><div class="surah-band">([^<]+)<\/div>([\s\S]*?)<\/section>/g)){
+    const name = m[1].trim();
+    const whole = byKey[WHOLE_SURAH_KEYS[name]];
+    if (whole) claim(11, whole, `পুরো সূরা একসঙ্গে — ${name}`, name);
+    arKeysIn(m[2]).forEach((key, idx) => {
+      const item = byKey[key];
+      if (!item) return;
+      const label = `${name} · আয়াত ${bnNum(idx + 1)}`;
+      /* কাফিরুনের ৫ নম্বর আয়াত ২ নম্বরেরই পুনরাবৃত্তি — একই রেকর্ডিং,
+         তবু আয়াতের জায়গায় দেখানো হয় যাতে ক্রমটা পরিষ্কার থাকে */
+      if (!claim(11, item, label, name))
+        (entriesOf[11] = entriesOf[11] || []).push({item, label, sub:name, dup:true});
+    });
+  }
+  /* অধ্যায় ১২ ও ১৩: বইয়ের ক্রমে, পাশের বাংলা নাম লেবেল হিসেবে */
+  const labelBefore = (html, pos) => {
+    const spanStart = html.lastIndexOf("<span", pos);
+    const seg = html.slice(Math.max(0, html.lastIndexOf("<p>", pos)),
+                           spanStart > 0 ? spanStart : pos)
+      .replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').trim()
+      .replace(/[—–-]\s*$/, "").trim();
+    const tail = seg.split(/[।\n]/).pop().trim();
+    return tail.length >= 3 && tail.length <= 60 && /[ঀ-৿]/.test(tail) ? tail : "";
+  };
+  const niceLabel = {"ar-1130":"খাওয়া শুরুতে ভুলে গেলে মাঝখানে",
+    "ar-1140":"অজু শেষের দোয়া", "ar-1141":"তাকবির (আল্লাহু আকবার)",
+    "ar-1142":"সানা", "ar-1143":"রুকুর তাসবিহ",
+    "ar-1144":"রুকু থেকে সোজা হয়ে দাঁড়িয়ে", "ar-1145":"রাব্বানা লাকাল হামদ",
+    "ar-1146":"সিজদার তাসবিহ", "ar-1147":"তাশাহহুদ", "ar-1148":"দরুদ শরীফ",
+    "ar-1149":"দোয়ায়ে মাসুরা", "ar-1150":"সালাম"};
+  for (const n of [12, 13]){
+    const html = chapterHtml(n);
+    for (const m of html.matchAll(/data-ar="([^"]*)"/g)){
+      const item = byKey[resolveKey(m[1])];
+      if (item) claim(n, item,
+        niceLabel[item.key] || labelBefore(html, m.index) || item.context);
+    }
+  }
+  /* বাকি অধ্যায় বইয়ের ক্রমে */
+  for (let n = 1; n <= 14; n++)
+    for (const key of arKeysIn(chapterHtml(n)))
+      if (byKey[key]) claim(n, byKey[key], byKey[key].context);
+  /* বইয়ের পৃষ্ঠায় পাওয়া যায়নি এমন আইটেম নিজের অধ্যায়েই শেষে */
+  for (const item of items) claim(item.chapter || 0, item, item.context);
+
+  const groups = [];
+  for (let n = 1; n <= 14; n++)
+    groups.push({num:n, title:chapterTitle(n), entries:entriesOf[n] || []});
+  if ((entriesOf[0] || []).length)
+    groups.push({num:0, title:"আরও অনুশীলন", entries:entriesOf[0]});
+
+  /* অধ্যায়ে লাফ দেওয়ার চিপ */
+  const jump = $("#chapter-jump");
+  jump.innerHTML = `<button class="jchip on" data-ch="0">সব অধ্যায়</button>` +
+    groups.filter(g => g.entries.length).map(g =>
+      `<button class="jchip" data-ch="${g.num}">অধ্যায় ${bnNum(g.num)}</button>`).join("");
+  jump.querySelectorAll(".jchip").forEach(ch => ch.onclick = () => {
+    jump.querySelectorAll(".jchip").forEach(x => x.classList.remove("on"));
+    ch.classList.add("on");
+    adminState.chapter = +ch.dataset.ch;
+    adminState.limit = adminState.chapter ? 10000 : 80;
+    render();
+    $("#items").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  function visible(entry){
+    const item = entry.item;
     if (adminState.filter === "missing" && recorded[item.key]) return false;
     if (adminState.filter === "done" && !recorded[item.key]) return false;
     const q = adminState.query.trim();
-    if (q && !item.ar.includes(q) && !item.context.includes(q)) return false;
+    if (q && !item.ar.includes(q) && !item.context.includes(q) &&
+        !(entry.label || "").includes(q)) return false;
     return true;
   }
   function render(){
     let shown = 0, total = 0, html = "";
+    const searching = adminState.query.trim() || adminState.filter !== "all";
     for (const g of groups){
-      const vis = g.items.filter(visible);
+      if (adminState.chapter && g.num !== adminState.chapter) continue;
+      const vis = g.entries.filter(visible);
       total += vis.length;
-      if (!vis.length || shown >= adminState.limit) continue;
-      html += `<div class="group-title ${g.cls}">${g.title}</div>`;
-      for (const item of vis){
+      if (shown >= adminState.limit) continue;
+      if (!vis.length){
+        if (!searching && !adminState.chapter)
+          html += `<div class="group-title">${g.title}</div>` +
+            `<p class="group-empty">এই অধ্যায়ে রেকর্ড করার মতো আরবি নেই।</p>`;
+        continue;
+      }
+      const uniq = new Set(g.entries.map(e => e.item.key));
+      const done = [...uniq].filter(k => recorded[k]).length;
+      html += `<div class="group-title">${g.title} ` +
+        `<span class="group-count">(${bnNum(done)}/${bnNum(uniq.size)} রেকর্ড হয়েছে)</span></div>`;
+      let lastSub = null;
+      for (const entry of vis){
         if (shown >= adminState.limit) break;
-        html += itemHtml(item); shown++;
+        if (entry.sub && entry.sub !== lastSub){
+          html += `<div class="subgroup-title">${entry.sub}</div>`;
+          lastSub = entry.sub;
+        }
+        html += itemHtml(entry.item, entry.label); shown++;
       }
     }
     $("#items").innerHTML = html || `<p style="text-align:center">কিছু পাওয়া যায়নি।</p>`;
@@ -798,8 +893,8 @@ async function panelView(){
   }
   $("#more").onclick = () => { adminState.limit += 80; render(); };
   $("#admin-search").oninput = e => { adminState.query = e.target.value; adminState.limit = 80; render(); };
-  document.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
-    document.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".filter-row .chip").forEach(ch => ch.onclick = () => {
+    document.querySelectorAll(".filter-row .chip").forEach(x => x.classList.remove("on"));
     ch.classList.add("on"); adminState.filter = ch.dataset.f; adminState.limit = 80; render();
   });
   $("#logout").onclick = () => { sessionStorage.removeItem("sqk-token"); stopAudio(); loginView(); };
@@ -807,11 +902,12 @@ async function panelView(){
   window.scrollTo(0,0);
 }
 
-function itemHtml(item){
+function itemHtml(item, label){
   const has = !!recorded[item.key];
-  return `<div class="item" data-key="${item.key}">
+  const whole = (label || "").startsWith("পুরো সূরা একসঙ্গে");
+  return `<div class="item${whole ? " whole" : ""}" data-key="${item.key}">
     <div class="item-ar" dir="rtl">${item.ar}</div>
-    <div class="item-ctx">${item.context}</div>
+    <div class="item-ctx">${label || item.context}</div>
     <div class="item-status ${has ? "has" : "none"}">${has ? "✓ রেকর্ড করা আছে" : "রেকর্ড বাকি"}</div>
     <div class="timer"></div>
     <div class="item-btns">
