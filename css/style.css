@@ -1,3 +1,5 @@
+/* বাংলাদেশি ছাপা মুসহাফের (Indo-Pak) ধরনের আরবি ফন্ট — DigitalKhatt IndoPak, SIL OFL 1.1 */
+@font-face{font-family:"DigitalKhatt IndoPak";src:url("../fonts/DigitalKhattIndoPak.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 :root{
   --green:#083d2d; --green2:#0e6b4f; --green3:#12805f;
   --gold:#c9a227; --gold2:#e6c65c; --gold3:#f6e27a;
@@ -17,8 +19,8 @@ body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink);
 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 a{color:var(--green2)}
 ::selection{background:rgba(230,198,92,.45)}
-.ar{font-family:"Noto Naskh Arabic","Amiri Quran",serif;font-size:1.35em;line-height:2}
-.ar-line{text-align:center;font-family:"Noto Naskh Arabic","Amiri Quran",serif;font-size:1.9em;line-height:2.15;margin:.45em 0;color:#123c2c;text-shadow:0 1px 0 rgba(201,162,39,.18)}
+.ar{font-family:"DigitalKhatt IndoPak","Noto Naskh Arabic","Amiri Quran",serif;font-size:1.35em;line-height:2}
+.ar-line{text-align:center;font-family:"DigitalKhatt IndoPak","Noto Naskh Arabic","Amiri Quran",serif;font-size:1.9em;line-height:2.15;margin:.45em 0;color:#123c2c;text-shadow:0 1px 0 rgba(201,162,39,.18)}
 .ar-line .ar{font-size:1em}
 .meaning{text-align:center;color:#4c5a52;margin-top:0}
 
@@ -352,7 +354,7 @@ td.ar-cell{font-size:1.25em}
 .item.whole .item-ctx{font-weight:800;color:#8a6d10}
 .item{background:linear-gradient(180deg,#fff,#fffaf0);border:1.5px solid #ecdcb2;border-radius:17px;
   padding:17px;margin-bottom:13px;box-shadow:0 9px 22px rgba(90,70,20,.1);animation:riseIn .45s both}
-.item .item-ar{font-family:"Noto Naskh Arabic","Amiri Quran",serif;font-size:2.05em;line-height:1.95;
+.item .item-ar{font-family:"DigitalKhatt IndoPak","Noto Naskh Arabic","Amiri Quran",serif;font-size:2.05em;line-height:1.95;
   text-align:center;color:#123c2c}
 .item .item-ctx{text-align:center;color:var(--muted);font-size:15px}
 .item .item-status{text-align:center;font-weight:700;margin:6px 0}
