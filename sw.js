@@ -8,7 +8,7 @@
      so a re-recorded item is a new URL and is fetched fresh.
    - Same-origin assets: stale-while-revalidate (updates arrive quietly).
    - Supabase REST/auth: network only, never cached. */
-const VERSION = "2026-12-15-4";
+const VERSION = "2026-12-15-5";
 const SHELL_CACHE = "sqk-shell-" + VERSION;
 const NARRATION_CACHE = "sqk-narration-" + VERSION;
 const RECORDING_CACHE = "sqk-recordings-v1";   /* kept across updates */
@@ -28,7 +28,11 @@ const SHELL = [
   "images/icon-512.png",
   "images/icon-maskable-512.png",
   "images/apple-touch-icon.png",
-  "images/author-photo.jpg"
+  "images/author-photo.jpg",
+  /* আইফোনের জন্য পুরোনো webm রেকর্ডিংয়ের mp3 কপি — অফলাইনেও বাজবে */
+  "audio/recorded/ar-1107.mp3",
+  "audio/recorded/ar-1109.mp3",
+  "audio/recorded/ar-1110.mp3"
 ];
 const NARRATION = ["audio/intro.mp3"].concat(
   Array.from({length: 14}, (_, i) => "audio/chapter-" + String(i + 1).padStart(2, "0") + ".mp3"));
