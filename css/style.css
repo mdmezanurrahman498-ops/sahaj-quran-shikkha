@@ -335,6 +335,19 @@ td.ar-cell{font-size:1.25em}
   background:var(--pattern),linear-gradient(90deg,#063626,#0e6b4f);
   border:1.5px solid rgba(230,198,92,.5);box-shadow:0 10px 23px rgba(6,54,38,.28)}
 .group-title.important{background:var(--pattern),linear-gradient(90deg,#8a6d10,#c9a227);color:#fff8e1}
+.group-title .group-count{font-weight:600;font-size:.85em;opacity:.85}
+.group-empty{text-align:center;color:var(--muted);margin:0 0 6px}
+.subgroup-title{text-align:center;font-weight:800;color:#8a6d10;font-size:1.12em;
+  margin:22px 0 11px}
+.subgroup-title::before,.subgroup-title::after{content:" — ";color:#c9a227}
+.chapter-jump{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chapter-jump::-webkit-scrollbar{display:none}
+.jchip{flex:0 0 auto;border:2px solid #e3d3a8;background:#fff;border-radius:999px;
+  padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer;transition:.2s}
+.jchip.on{background:linear-gradient(180deg,#12805f,var(--green));color:#fdf6dd;border-color:var(--green)}
+.item.whole{border:2px solid #c9a227;background:linear-gradient(180deg,#fffdf4,#fff6da)}
+.item.whole .item-ctx{font-weight:800;color:#8a6d10}
 .item{background:linear-gradient(180deg,#fff,#fffaf0);border:1.5px solid #ecdcb2;border-radius:17px;
   padding:17px;margin-bottom:13px;box-shadow:0 9px 22px rgba(90,70,20,.1);animation:riseIn .45s both}
 .item .item-ar{font-family:"Noto Naskh Arabic","Amiri Quran",serif;font-size:2.05em;line-height:1.95;
