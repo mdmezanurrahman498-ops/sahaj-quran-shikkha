@@ -733,6 +733,15 @@ function loginView(){
 }
 
 let adminState = {filter:"all", query:"", limit:80, chapter:0};
+/* হুবহু একই আরবি (শুধু টান/ফাঁক/ٱ-এর তফাত) একাধিক key-তে থাকলে একটাই
+   রেকর্ডিং সবগুলোতে চলবে — হরকতের তফাত থাকলে আলাদা (بَ/بِ/بু আলাদা)।
+   occOf: বইয়ে একই জিনিস মোট কত জায়গায় আছে (একই key বারবার এলে এক
+   রেকর্ডিংই সব জায়গায় বাজে)। */
+let dupOf = {}, occOf = {};
+const dupNorm = t => (t || "").replace(/ـ/g, "").replace(/ٱ/g, "ا")
+  .replace(/\s+/g, " ").trim()
+  .replace(/^[।.,;:!?()[\]{}«»"']+|[।.,;:!?()[\]{}«»"']+$/g, "");
+const dupKeys = key => dupOf[key] || [key];
 async function panelView(){
   app.innerHTML = `<div class="admin-wrap">
     <div class="admin-card"><h2>ভয়েস রেকর্ডিং প্যানেল</h2>
@@ -756,9 +765,41 @@ async function panelView(){
   let items;
   try{ items = await loadAdminItems(); }
   catch(e){ $("#progress").textContent = "তালিকা লোড হয়নি — ইন্টারনেট দেখে পৃষ্ঠাটা আবার খুলুন।"; return; }
-  const doneCount = () => items.filter(i => recorded[i.key]).length;
+  /* হুবহু একই আরবির দল — তালিকায় একবারই দেখাবে, রেকর্ড একবারই */
+  dupOf = {}; occOf = {};
+  const dupGroups = {};
+  for (const i of items) (dupGroups[dupNorm(i.ar)] = dupGroups[dupNorm(i.ar)] || []).push(i.key);
+  for (const keys of Object.values(dupGroups))
+    if (keys.length > 1) for (const k of keys) dupOf[k] = keys;
+  const canonical = new Set(Object.values(dupGroups).map(keys => keys[0]));
+  /* আগের রেকর্ডিং হুবহু-একই বাকিগুলোতেও চালু করে দেওয়া */
+  const syncRows = [];
+  for (const keys of Object.values(dupGroups)){
+    if (keys.length < 2) continue;
+    const have = keys.find(k => recorded[k]);
+    if (!have) continue;
+    for (const k of keys) if (!recorded[k]){
+      recorded[k] = recorded[have];
+      syncRows.push({audio_key:k, file_path:recorded[have].p});
+    }
+  }
+  if (syncRows.length){
+    saveRecordedCache();
+    fetch(`${SUPABASE_URL}/rest/v1/quran_audio`, {method:"POST",
+      headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`,
+               "Content-Type":"application/json", Prefer:"resolution=merge-duplicates"},
+      body: JSON.stringify(syncRows)}).catch(() => {});
+  }
+  /* বইয়ে একই জিনিস কত জায়গায় আছে */
+  for (const c of window.CHAPTERS)
+    for (const m of c.html.matchAll(/data-ar="([^"]*)"/g)){
+      const k = resolveKey(m[1]); if (k) occOf[k] = (occOf[k] || 0) + 1;
+    }
+  for (const k of Object.values(WHOLE_SURAH_KEYS)) occOf[k] = Math.max(occOf[k] || 0, 1);
+  const tasks = items.filter(i => canonical.has(i.key));
+  const doneCount = () => tasks.filter(i => recorded[i.key]).length;
   const updProgress = () => $("#progress").textContent =
-    `মোট ${bnNum(items.length)}টির মধ্যে ${bnNum(doneCount())}টি রেকর্ড হয়েছে, বাকি ${bnNum(items.length - doneCount())}টি`;
+    `মোট ${bnNum(tasks.length)}টির মধ্যে ${bnNum(doneCount())}টি রেকর্ড হয়েছে, বাকি ${bnNum(tasks.length - doneCount())}টি`;
   updProgress();
 
   const chapterTitle = n =>
@@ -775,6 +816,7 @@ async function panelView(){
   const entriesOf = {};   // chapter num -> [{item, label, whole, sub}]
   const claim = (n, item, label, sub) => {
     if (!item || claimed.has(item.key)) return false;
+    if (!canonical.has(item.key)) return false; /* হুবহু একই — একবারই তালিকায় */
     claimed.add(item.key);
     (entriesOf[n] = entriesOf[n] || []).push({item, label, sub});
     return true;
@@ -859,7 +901,9 @@ async function panelView(){
         !(entry.label || "").includes(q)) return false;
     return true;
   }
-  function render(){
+  function render(opts){
+    opts = opts || {};
+    const keepY = window.scrollY;
     let shown = 0, total = 0, html = "";
     const searching = adminState.query.trim() || adminState.filter !== "all";
     for (const g of groups){
@@ -890,8 +934,22 @@ async function panelView(){
     $("#items").innerHTML = html || `<p style="text-align:center">কিছু পাওয়া যায়নি।</p>`;
     $("#more").hidden = shown >= total;
     bindItems(updProgress, render);
+    /* সংরক্ষণের পর উপরে লাফ নয় — যেখানে ছিলেন সেখানেই, তারপর
+       পরের রেকর্ড-বাকি আইটেমে আলতো করে নিয়ে যাওয়া হয় */
+    if (opts.keepScroll) window.scrollTo(0, keepY);
+    if (opts.focusKey){
+      const el = document.querySelector(`.item[data-key="${opts.focusKey}"]`);
+      if (el){
+        el.classList.add("just-next");
+        setTimeout(() => el.classList.remove("just-next"), 2600);
+        el.scrollIntoView({behavior:"smooth", block:"center"});
+      } else if (shown < total && !opts.expanded){
+        adminState.limit += 80;
+        render(Object.assign({}, opts, {expanded:true}));
+      }
+    }
   }
-  $("#more").onclick = () => { adminState.limit += 80; render(); };
+  $("#more").onclick = () => { adminState.limit += 80; render({keepScroll:true}); };
   $("#admin-search").oninput = e => { adminState.query = e.target.value; adminState.limit = 80; render(); };
   document.querySelectorAll(".filter-row .chip").forEach(ch => ch.onclick = () => {
     document.querySelectorAll(".filter-row .chip").forEach(x => x.classList.remove("on"));
@@ -908,6 +966,8 @@ function itemHtml(item, label){
   return `<div class="item${whole ? " whole" : ""}" data-key="${item.key}">
     <div class="item-ar" dir="rtl">${item.ar}</div>
     <div class="item-ctx">${label || item.context}</div>
+    ${dupOf[item.key] ? `<div class="item-dup">একই জিনিস আরও ${bnNum(dupOf[item.key].length - 1)} জায়গায় আছে — একবার রেকর্ড করলেই সব জায়গায় চলবে।</div>`
+      : (occOf[item.key] > 1 ? `<div class="item-dup">একই জিনিস বইয়ে মোট ${bnNum(occOf[item.key])} জায়গায় আছে — একবার রেকর্ড করলেই সব জায়গায় চলবে।</div>` : "")}
     <div class="item-status ${has ? "has" : "none"}">${has ? "✓ রেকর্ড করা আছে" : "রেকর্ড বাকি"}</div>
     <div class="timer"></div>
     <div class="item-btns">
@@ -922,7 +982,7 @@ function itemHtml(item, label){
 function panelMsg(text, ok){
   const m = $("#panel-msg"); if (!m) return;
   m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text;
-  m.scrollIntoView({behavior:"smooth", block:"center"});
+  toast(text); /* উপরে টেনে নেওয়া নয় — যেখানে আছেন সেখানেই বার্তা */
 }
 
 /* Safari .webm বাজায় না, তাই রেকর্ডিং সংরক্ষণের আগে WAV-তে বদলে নেওয়া হয় (সব ফোনে বাজে) */
@@ -955,27 +1015,37 @@ async function saveAudio(key, blob, ext){
              "Content-Type": blob.type || "audio/webm", "x-upsert":"true"},
     body: blob});
   if (!up.ok) throw new Error("upload " + up.status);
+  const keys = dupKeys(key);
   const row = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio`, {
     method:"POST",
     headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`,
              "Content-Type":"application/json", Prefer:"resolution=merge-duplicates"},
-    body: JSON.stringify({audio_key:key, file_path:path})});
+    body: JSON.stringify(keys.map(k => ({audio_key:k, file_path:path})))});
   if (!row.ok) throw new Error("row " + row.status);
-  recorded[key] = {p: path, v: Date.now()};
+  const v = Date.now();
+  for (const k of keys) recorded[k] = {p: path, v};
   saveRecordedCache();
 }
 async function deleteAudio(key){
-  const path = recorded[key] && recorded[key].p;
-  await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`,
-    {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?audio_key=eq.${encodeURIComponent(key)}`,
+  const keys = dupKeys(key);
+  const paths = [...new Set(keys.map(k => recorded[k] && recorded[k].p).filter(Boolean))];
+  for (const path of paths)
+    await fetch(`${SUPABASE_URL}/storage/v1/object/quran-audio/${path}`,
+      {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/quran_audio?audio_key=in.(${keys.map(encodeURIComponent).join(",")})`,
     {method:"DELETE", headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${token()}`}});
   if (!r.ok) throw new Error("delete " + r.status);
-  delete recorded[key];
+  for (const k of keys) delete recorded[k];
   saveRecordedCache();
 }
 
 function bindItems(updProgress, render){
+  const nextUnrecordedKey = el => {
+    const els = [...document.querySelectorAll(".item")];
+    const after = els.slice(els.indexOf(el) + 1);
+    const nxt = after.find(x => x.dataset.key !== el.dataset.key && !recorded[x.dataset.key]);
+    return nxt ? nxt.dataset.key : null;
+  };
   document.querySelectorAll(".item").forEach(el => {
     const key = el.dataset.key;
     const recBtn = el.querySelector(".rec"), timer = el.querySelector(".timer");
@@ -1002,11 +1072,13 @@ function bindItems(updProgress, render){
                            <button class="save">সংরক্ষণ করুন</button>
                            <button class="discard">বাদ দিন</button>`;
           row.querySelector(".play-new").onclick = e => { e.target.dataset.label = "▶ শুনুন"; playUrl(url, e.target); };
-          row.querySelector(".discard").onclick = render;
+          row.querySelector(".discard").onclick = () => render({keepScroll:true});
           row.querySelector(".save").onclick = async () => {
+            let ok = true;
             try{ await saveAudio(key, blob, ext); panelMsg("আলহামদুলিল্লাহ, রেকর্ডিং সংরক্ষণ হয়েছে। পাঠকরা এখন এটা শুনতে পাবেন।", true); }
-            catch(e){ panelMsg("সংরক্ষণ হয়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।", false); }
-            updProgress(); render();
+            catch(e){ ok = false; panelMsg("সংরক্ষণ হয়নি। ইন্টারনেট ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।", false); }
+            updProgress();
+            render({keepScroll:true, focusKey: ok ? nextUnrecordedKey(el) : null});
           };
         };
         recorder.start();
@@ -1027,9 +1099,11 @@ function bindItems(updProgress, render){
     file.onchange = async () => {
       const f = file.files[0]; if (!f) return;
       const ext = (f.name.split(".").pop() || "mp3").toLowerCase();
+      let ok = true;
       try{ await saveAudio(key, f, ext); panelMsg("আলহামদুলিল্লাহ, অডিও আপলোড হয়েছে।", true); }
-      catch(e){ panelMsg("আপলোড হয়নি। আবার চেষ্টা করুন।", false); }
-      updProgress(); render();
+      catch(e){ ok = false; panelMsg("আপলোড হয়নি। আবার চেষ্টা করুন।", false); }
+      updProgress();
+      render({keepScroll:true, focusKey: ok ? nextUnrecordedKey(el) : null});
     };
 
     const delBtn = el.querySelector(".del");
@@ -1037,7 +1111,7 @@ function bindItems(updProgress, render){
       if (!confirm("এই রেকর্ডিংটা মুছে ফেলবেন?")) return;
       try{ await deleteAudio(key); panelMsg("রেকর্ডিং মুছে ফেলা হয়েছে।", true); }
       catch(e){ panelMsg("মোছা যায়নি। আবার চেষ্টা করুন।", false); }
-      updProgress(); render();
+      updProgress(); render({keepScroll:true});
     };
   });
 }
