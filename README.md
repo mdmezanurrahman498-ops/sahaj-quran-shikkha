@@ -6,7 +6,7 @@ https://sahajquranshikkha.pages.dev (Cloudflare Pages, GitHub repo
 
 - বইয়ের লেখা: `js/data.js` (উৎস `~/workspace/nurani-book/full-book.md`;
   আবার তৈরি করতে `python3 build_data.py`)। ১৪ অধ্যায়, অধ্যায় ১১-তে
-  ১১টি সূরা (ফাতিহা, ফীল, কুরাইশ, মাউন, কাউসার, কাফিরুন, নাসর, মাসাদ,
+  ১১টি সূরা (ফাতিহা, ফীল, কুরাইশ, মাউন, কাউসার, কাফিরুন, নাসর, লাহাব,
   ইখলাস, ফালাক, নাস)।
 - আরবি উচ্চারণ: শিক্ষকের নিজের রেকর্ডিং Supabase-এ থাকে
   (bucket `quran-audio`, table `quran_audio`)। প্রতিটি আরবি হরফ/শব্দের পাশে
