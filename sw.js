@@ -8,7 +8,7 @@
      so a re-recorded item is a new URL and is fetched fresh.
    - Same-origin assets: stale-while-revalidate (updates arrive quietly).
    - Supabase REST/auth: network only, never cached. */
-const VERSION = "2026-12-15-3";
+const VERSION = "2026-12-15-4";
 const SHELL_CACHE = "sqk-shell-" + VERSION;
 const NARRATION_CACHE = "sqk-narration-" + VERSION;
 const RECORDING_CACHE = "sqk-recordings-v1";   /* kept across updates */
