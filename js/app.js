@@ -205,9 +205,16 @@ function decorateArabic(root, chapterNo){
     const key = resolveKey(span.dataset.ar);
     const seq = sequenceKeys(span.dataset.ar);
     const inLine = span.closest(".ar-line");
+    const inSurah = span.closest(".surah-arabic");
     const b = document.createElement("button");
-    b.className = "listen-btn" + (inLine ? "" : " small");
-    b.dataset.label = "▶ শুনুন"; b.textContent = b.dataset.label;
+    b.className = "listen-btn" + (inLine ? "" : " small") + (inSurah ? " ayah-listen" : "");
+    /* সূরার মুসহাফ-ধাঁচের আরবি পাঠে বাটন ছোট্ট ▶ চিহ্ন হিসেবে আয়াতের
+       শেষে বসে, যাতে আরবি লেখার ধারাবাহিকতা না ভাঙে; আয়াতে চাপ
+       দিলেও একই রেকর্ডিং বাজে। */
+    b.dataset.label = inSurah ? "▶" : "▶ শুনুন"; b.textContent = b.dataset.label;
+    if (inSurah){ b.title = "এই আয়াত শুনুন"; b.setAttribute("aria-label", "এই আয়াত শুনুন");
+      span.style.cursor = "pointer"; span.title = "এই আয়াত শুনুন";
+      span.onclick = () => b.click(); }
     if (key && recorded[key]){
       /* দলের নিজের রেকর্ডিং থাকলে (আগে করা) সেটাই বাজবে */
       b.onclick = () => playUrl(recordedUrl(key), b);
