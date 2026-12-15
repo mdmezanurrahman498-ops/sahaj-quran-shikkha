@@ -1227,8 +1227,20 @@ function bindItems(updProgress, render){
    played online, so they replay offline too. */
 if ("serviceWorker" in navigator &&
     (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))){
+  /* নতুন সংস্করণ এলে নিজে থেকে একবার রিলোড — পুরোনো ক্যাশের পৃষ্ঠা
+     যেন আটকে না থাকে। এডমিনে রেকর্ডের মাঝখানে রিলোড নয়। */
+  const hadController = !!navigator.serviceWorker.controller;
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || swReloaded) return;
+    if (location.hash === "#/mezan-record-498") return;
+    swReloaded = true;
+    location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js", {updateViaCache: "none"})
+      .then(reg => reg.update())
+      .catch(() => {});
   });
 }
 /* back online: refresh the recording list so new recordings appear */
