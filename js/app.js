@@ -161,8 +161,13 @@ function decorateArabic(root, chapterNo){
      সেখানে বাক্যের মাঝে গোল্ড বাটন লেখা এলোমেলো করে। বাটন থাকবে
      শেখানোর জায়গায় — হরফ/শব্দের কার্ড, উদাহরণের সারি, তালিকার
      উদাহরণ, সূরা/দোয়া/নামাজ, উত্তর যাচাই। */
+  /* অধ্যায় ১০-এর তালিকার এই পাঁচটি উদাহরণ (সাকতাহর তিনটি জায়গাসহ)
+     শেখারই জিনিস — তালিকার লেবেল লম্বা বা দ্বিতীয় উল্লেখ হলেও
+     এগুলোতে শুনুন বাটন থাকবে, এডমিনেও রেকর্ডের ঘর আছে। */
+  const LIST_EXAMPLE_KEYS = new Set(["ar-1025","ar-1026","ar-1027","ar-1028","ar-1081"]);
   const isExplanatory = span => {
     if (isAnswer(span)) return false;
+    if (LIST_EXAMPLE_KEYS.has(resolveKey(span.dataset.ar))) return false;
     if (span.closest("h2,h3")) return true;          /* শিরোনামে উল্লেখ */
     const p = span.closest("p");
     if (p && p.classList.contains("meaning")) return true; /* ব্যাখ্যার অনুচ্ছেদ */
