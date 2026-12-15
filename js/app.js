@@ -343,7 +343,7 @@ function homeView(){
       <div class="listen-row"><button class="listen-btn" id="intro-listen">▶ পরিচিতি শুনুন</button></div>
     </section>
     <div id="install-slot"></div>
-    <input class="search-box" id="search" type="search" placeholder="বইতে খুঁজুন — যেমন: তাশদীদ, অজু, ঘুমের দোয়া">
+    <input class="search-box" id="search" type="search" placeholder="বইতে খুঁজুন — যেমন: তাশদীদ, অজু, ঘুমাতে যাওয়ার দোয়া">
     <div class="search-results" id="search-results"></div>
     <div class="cards">
       ${window.CHAPTERS.map((c,idx) => `
