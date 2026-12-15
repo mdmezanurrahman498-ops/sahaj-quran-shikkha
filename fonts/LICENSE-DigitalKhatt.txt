@@ -1,0 +1,12 @@
+DigitalKhatt IndoPak font
+Copyright (c) 2024-2025 Amine Anane
+Copyright (c) 2024-2025 Tarteel Inc.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
+
+The SIL Open Font License allows the font to be used, studied, modified and
+redistributed freely as long as it is not sold by itself. The font and
+derivatives cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply to any
+document created using the font.
