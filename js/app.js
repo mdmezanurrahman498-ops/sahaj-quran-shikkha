@@ -59,26 +59,81 @@ const recordedUrl = key => (recorded[key].p.endsWith(".webm") && WEBM_MP3[key])
 /* ---------- single audio player ---------- */
 const player = new Audio();
 let playingBtn = null;
+let playGen = 0;   /* পরপর বাজানো থামাতে প্রজন্ম গণনা */
 function stopAudio(){
+  playGen++;
   player.pause(); player.removeAttribute("src");
+  player.onended = null; player.onerror = null;
   if (playingBtn){ playingBtn.classList.remove("playing"); playingBtn.textContent = playingBtn.dataset.label; playingBtn = null; }
+}
+function startBtn(btn){
+  playingBtn = btn; btn.classList.add("playing");
+  btn.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> থামান';
 }
 function playUrl(url, btn){
   if (playingBtn === btn){ stopAudio(); return; }
   stopAudio();
+  const gen = playGen;
   player.src = url;
-  playingBtn = btn; btn.classList.add("playing");
-  btn.innerHTML = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> থামান';
-  const fail = () => { if (playingBtn === btn){ stopAudio();
+  startBtn(btn);
+  const fail = () => { if (gen === playGen && playingBtn === btn){ stopAudio();
     toast("অডিওটি চালানো যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।"); } };
   player.onerror = fail;
   const p = player.play();
   if (p && p.catch) p.catch(e => { if (e && e.name !== "AbortError") fail(); });
-  player.onended = stopAudio;
+  player.onended = () => { if (gen === playGen) stopAudio(); };
+}
+/* হরফের দল (যেমন ভারী হরফ খ ص ض…) আলাদা করে রেকর্ড করতে হয় না —
+   একটা একটা হরফের রেকর্ডিং পরপর বাজে। */
+function playSequence(urls, btn){
+  if (playingBtn === btn){ stopAudio(); return; }
+  stopAudio();
+  const gen = playGen;
+  startBtn(btn);
+  let i = 0;
+  const next = () => {
+    if (gen !== playGen || playingBtn !== btn) return;
+    if (i >= urls.length){ stopAudio(); return; }
+    player.src = urls[i++];
+    player.onended = () => setTimeout(next, 180);
+    player.onerror = () => setTimeout(next, 180);
+    const p = player.play();
+    if (p && p.catch) p.catch(e => {
+      if (gen === playGen && e && e.name !== "AbortError") setTimeout(next, 180);
+    });
+  };
+  next();
 }
 
-/* Every Arabic item gets a visible gold listen button (user rule).
-   Recorded -> plays her voice. Not yet recorded -> subtle button, tap says শীঘ্রই আসছে. */
+/* Pronounceable Arabic gets a visible gold listen button.
+   Recorded -> plays her voice. Not yet recorded -> subtle button, tap says শীঘ্রই আসছে.
+   শুধু চোখে দেখার জিনিসে (হরফের রূপ بـ ـبـ, হরকত/ওয়াকফের চিহ্ন,
+   যুক্ত না-হওয়া বোঝানোর সাজানো হরফ) কোনো বাটন নয় — সেগুলো উচ্চারণের নয়। */
+const VISUAL_ONLY = new Set(["أ","إ","ة","ى","بْ","مْ","نْ","قف","لا","َحْمٰنُ"]);
+const AR_LETTER = /[\u0621-\u063A\u0641-\u064A\u066E-\u06D3]/;
+const baseLetters = t => [...t].filter(c => AR_LETTER.test(c));
+function isVisualOnly(text, chapterNo){
+  const t = (text || "").trim();
+  if (!t || VISUAL_ONLY.has(t)) return true;
+  if (/^[\u064B-\u065F\u0670]/.test(t)) return true;      /* হরকত দিয়ে শুরু — শব্দের টুকরো */
+  if (!baseLetters(t).length) return true;                  /* শুধু চিহ্ন (َ ِ ُ ً ْ ّ ۖ ۞ ـ …) */
+  if (t.includes("ـ")){                                     /* হরফের রূপ: بـ ـبـ ـب */
+    const toks = t.split(/\s+/);
+    if (toks.every(tok => baseLetters(tok.replace(/ـ/g, "")).length <= 1)) return true;
+  }
+  if (chapterNo === 10 && baseLetters(t).length === 1 && t.length === 1)
+    return true;                                            /* ওয়াকফের চিহ্ন হিসেবে একক হরফ (م ط ج ز ص ق) */
+  return false;
+}
+/* দল হিসেবে সাজানো একক হরফ/ধ্বনি (خ ص ض… / بَ بِ بُ / ي ن م و) —
+   প্রতিটির আলাদা রেকর্ডিং থাকলে পরপর বাজবে, দল আলাদা রেকর্ড নয়। */
+function sequenceKeys(text){
+  const toks = (text || "").trim().split(/\s+/);
+  if (toks.length < 2) return null;
+  if (!toks.every(tok => baseLetters(tok).length === 1 && !tok.includes("ـ"))) return null;
+  const keys = toks.map(tok => resolveKey(tok));
+  return keys.every(Boolean) ? keys : null;
+}
 function toast(text){
   let t = $("#toast");
   if (!t){ t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
@@ -103,13 +158,20 @@ function decorateArabic(root, chapterNo){
   };
   root.querySelectorAll(".ar").forEach(span => {
     if (isPractice(span)) return;
+    if (isVisualOnly(span.dataset.ar, chapterNo)) return;
     const key = resolveKey(span.dataset.ar);
+    const seq = sequenceKeys(span.dataset.ar);
     const inLine = span.closest(".ar-line");
     const b = document.createElement("button");
     b.className = "listen-btn" + (inLine ? "" : " small");
     b.dataset.label = "▶ শুনুন"; b.textContent = b.dataset.label;
     if (key && recorded[key]){
+      /* দলের নিজের রেকর্ডিং থাকলে (আগে করা) সেটাই বাজবে */
       b.onclick = () => playUrl(recordedUrl(key), b);
+      span.style.cursor = "pointer";
+      span.onclick = () => b.click();
+    } else if (seq && seq.every(k => recorded[k])){
+      b.onclick = () => playSequence(seq.map(k => recordedUrl(k)), b);
       span.style.cursor = "pointer";
       span.onclick = () => b.click();
     } else {
