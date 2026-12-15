@@ -1221,3 +1221,20 @@ body{
   .install-btn{margin-inline-start:60px}
 }
 @media(prefers-reduced-motion:reduce){.install-card{animation:none}}
+
+/* ---- অধ্যায় ১১: সূরার আরবি একসঙ্গে (মুসহাফের ধাঁচে), নিচে অর্থ একসঙ্গে
+   (সুমাইয়ার নির্দেশ ২০২৬-১২-১৫) ---- */
+.surah-arabic{direction:rtl;text-align:center;font-size:1.55em;line-height:2.25;
+  padding:6px 4px 2px;color:#123c2c}
+.surah-arabic .ar{font-size:1em}
+.surah-arabic .ayah-end{color:#a07d1c;font-size:.72em;white-space:nowrap}
+.surah-arabic .listen-btn.ayah-listen{padding:0 7px;font-size:11px;line-height:1.7;
+  border-radius:999px;vertical-align:super;margin:0 1px;box-shadow:0 2px 0 #8a6d10,0 4px 8px rgba(160,120,20,.22)}
+.surah-arabic .listen-btn.ayah-listen:hover{transform:translateY(-1px)}
+.surah-arabic .listen-btn.ayah-listen.pending{box-shadow:0 2px 0 #e3d3a8}
+.surah-meaning{margin-top:14px;padding-top:12px;border-top:1.5px solid #e7d9b0;text-align:left}
+.surah-meaning .meaning-title{margin:0 0 8px;text-align:center;color:var(--green);
+  font-size:1.08em;letter-spacing:.3px}
+.surah-meaning .meaning-item{text-align:left;margin:0 0 7px;line-height:1.85}
+.surah-meaning .meaning-num{font-weight:700;color:#a07d1c;margin-right:4px}
+@media(max-width:520px){.surah-arabic{font-size:1.38em;line-height:2.2}}
