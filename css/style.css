@@ -347,6 +347,8 @@ td.ar-cell{font-size:1.25em}
   padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer;transition:.2s}
 .jchip.on{background:linear-gradient(180deg,#12805f,var(--green));color:#fdf6dd;border-color:var(--green)}
 .item.whole{border:2px solid #c9a227;background:linear-gradient(180deg,#fffdf4,#fff6da)}
+.item .item-dup{text-align:center;color:#8a6d10;font-size:13.5px;margin-top:4px}
+.item.just-next{outline:3px solid #c9a227;outline-offset:2px}
 .item.whole .item-ctx{font-weight:800;color:#8a6d10}
 .item{background:linear-gradient(180deg,#fff,#fffaf0);border:1.5px solid #ecdcb2;border-radius:17px;
   padding:17px;margin-bottom:13px;box-shadow:0 9px 22px rgba(90,70,20,.1);animation:riseIn .45s both}
