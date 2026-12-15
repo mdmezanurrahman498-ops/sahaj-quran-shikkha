@@ -156,9 +156,47 @@ function decorateArabic(root, chapterNo){
     for (const h of heads){ if (h.compareDocumentPosition(span) & Node.DOCUMENT_POSITION_FOLLOWING) last=h.textContent; else break; }
     return /অনুশীলন|যাচাই|মূল্যায়ন|নিজে চেষ্টা/.test(last);
   };
+  /* ব্যাখ্যার ভেতরে উল্লেখ করা আরবিতে শোনার বাটন নয় (সুমাইয়ার নিয়ম
+     ২০২৬-১২-১৫): যেখানে নিয়ম বোঝানো হচ্ছে, হরফ/শব্দ চেনানো হচ্ছে না,
+     সেখানে বাক্যের মাঝে গোল্ড বাটন লেখা এলোমেলো করে। বাটন থাকবে
+     শেখানোর জায়গায় — হরফ/শব্দের কার্ড, উদাহরণের সারি, তালিকার
+     উদাহরণ, সূরা/দোয়া/নামাজ, উত্তর যাচাই। */
+  const isExplanatory = span => {
+    if (isAnswer(span)) return false;
+    if (span.closest("h2,h3")) return true;          /* শিরোনামে উল্লেখ */
+    const p = span.closest("p");
+    if (p && p.classList.contains("meaning")) return true; /* ব্যাখ্যার অনুচ্ছেদ */
+    const listCard = span.closest(".list-card");
+    if (listCard){
+      /* তালিকার উদাহরণে প্রথম আরবিটাই শেখার জিনিস; পরে ব্যাখ্যার
+         ভেতরে আবার উল্লেখ হলে বাটন নয়। সারসংক্ষেপের লাইনে
+         (বাংলা বাক্যের মাঝে হরফ) কোনোটাতেই নয়। */
+      const body = listCard.querySelector(".mini-body") || listCard;
+      const first = body.querySelector(".ar");
+      if (span !== first) return true;
+      const txt = body.textContent;
+      const prefix = txt.slice(0, txt.indexOf(first.textContent))
+                        .replace(/\*/g, "").trim();
+      return prefix.length > 14;
+    }
+    if (span.closest(".surah,.ar-line,.item-card"))
+      return false;                                   /* শেখানোর কার্ড */
+    if (!p || chapterNo >= 11) return false;          /* সূরা/দোয়া/নামাজের কার্ডসহ */
+    /* অধ্যায় ২–১০-এ dua-card শুধু কার্ড-আকারের অনুচ্ছেদ, দোয়া নয় —
+       সেখানে নিচের অনুচ্ছেদের নিয়মই চলবে। */
+    /* বিষয়-কার্ডের সাধারণ অনুচ্ছেদ: পূর্ণ বাংলা বাক্য (।) থাকলে
+       সেটা ব্যাখ্যা; বাক্যহীন সারি (بَ বা — بِ বি — بُ বু) উদাহরণ। */
+    if (p.textContent.includes("।")) return true;
+    const first = p.querySelector(".ar");
+    const txt = p.textContent;
+    const prefix = txt.slice(0, txt.indexOf(first.textContent))
+                      .replace(/\*/g, "").trim();
+    return prefix.length > 2;                         /* "…পরে হা (ح):" জাতীয় লেবেল */
+  };
   root.querySelectorAll(".ar").forEach(span => {
     if (isPractice(span)) return;
     if (isVisualOnly(span.dataset.ar, chapterNo)) return;
+    if (isExplanatory(span)) return;
     const key = resolveKey(span.dataset.ar);
     const seq = sequenceKeys(span.dataset.ar);
     const inLine = span.closest(".ar-line");
