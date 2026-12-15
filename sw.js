@@ -6,9 +6,13 @@
      time they are played online, then replay offline from inside the app
      (never in the phone gallery). Recording URLs carry ?v=<updated_at>,
      so a re-recorded item is a new URL and is fetched fresh.
-   - Same-origin assets: stale-while-revalidate (updates arrive quietly).
+   - Page + code (html/js/css): network-first, so reopening online
+     always gets the newest version at once (stale-while-revalidate
+     showed the old page on the first reopen after an update);
+     offline it falls back to the cached copy.
+   - Other same-origin assets: stale-while-revalidate.
    - Supabase REST/auth: network only, never cached. */
-const VERSION = "2026-12-15-9";
+const VERSION = "2026-12-15-10";
 const SHELL_CACHE = "sqk-shell-" + VERSION;
 const NARRATION_CACHE = "sqk-narration-" + VERSION;
 const RECORDING_CACHE = "sqk-recordings-v1";   /* kept across updates */
@@ -92,6 +96,22 @@ async function staleWhileRevalidate(request, cacheName, event){
   return Response.error();
 }
 
+/* network-first for page/code: fresh online, cached copy offline */
+async function networkFirst(request, cacheName){
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(request);
+    if (res.ok && res.status === 200) cache.put(request, res.clone());
+    return res;
+  } catch (_) {
+    const hit = await cache.match(request, {ignoreSearch: true});
+    if (hit) return hit;
+    if (request.mode === "navigate")
+      return (await cache.match("index.html")) || Response.error();
+    return Response.error();
+  }
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -117,6 +137,10 @@ self.addEventListener("fetch", e => {
   /* Bangla narration: serve cached instantly, refresh quietly behind */
   if (/\/audio\/[^/]+\.mp3$/.test(url.pathname)){
     e.respondWith(staleWhileRevalidate(req, NARRATION_CACHE, e));
+    return;
+  }
+  if (req.mode === "navigate" || /\.(?:html|js|css|webmanifest)$/.test(url.pathname)){
+    e.respondWith(networkFirst(req, SHELL_CACHE));
     return;
   }
   e.respondWith(staleWhileRevalidate(req, SHELL_CACHE, e));
