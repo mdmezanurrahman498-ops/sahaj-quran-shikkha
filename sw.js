@@ -12,7 +12,7 @@
      offline it falls back to the cached copy.
    - Other same-origin assets: stale-while-revalidate.
    - Supabase REST/auth: network only, never cached. */
-const VERSION = "2026-12-15-10";
+const VERSION = "2026-12-15-11";
 const SHELL_CACHE = "sqk-shell-" + VERSION;
 const NARRATION_CACHE = "sqk-narration-" + VERSION;
 const RECORDING_CACHE = "sqk-recordings-v1";   /* kept across updates */
